@@ -16,6 +16,9 @@ class EstadoChip extends StatelessWidget {
         return KronoColors.error;
       case EstadoCita.cancelada:
         return Colors.grey;
+      case EstadoCita.reagendacionPendienteProfesor:
+      case EstadoCita.reagendacionPendienteAlumno:
+        return KronoColors.warning;
     }
   }
 
@@ -27,7 +30,7 @@ class EstadoChip extends StatelessWidget {
         color: _color.withOpacity(.2),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(estado.name,
+      child: Text(estado.etiqueta,
           style: TextStyle(color: _color, fontWeight: FontWeight.w600)),
     );
   }

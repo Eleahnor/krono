@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/cita_service.dart';
 import '../services/horario_service.dart';
 import '../widgets/profesor_clase_card.dart';
+import '../widgets/notification_bell.dart';
 import 'profesor_citas_screen.dart';
 import 'profesor_disponibilidad_screen.dart';
 import 'profesor_horario_screen.dart';
@@ -30,8 +31,13 @@ class ProfesorHomeScreen extends StatelessWidget {
     final citas = context.watch<CitaService>().citasDeProfesor(profe.id);
     final theme = context.watch<ThemeController>();
 
-    final pendientes =
-        citas.where((c) => c.estado == EstadoCita.pendiente).length;
+    final pendientes = citas
+        .where(
+          (c) =>
+              c.estado == EstadoCita.pendiente ||
+              c.estado == EstadoCita.reagendacionPendienteAlumno,
+        )
+        .length;
     final clasesHoy =
         horario.clasesDelDiaProfesor(profe.id, DateTime.now().weekday);
 
@@ -39,6 +45,7 @@ class ProfesorHomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Krono · Profesor'),
         actions: [
+          NotificationBell(usuarioId: profe.id),
           IconButton(
             icon: Icon(theme.mode == ThemeMode.dark
                 ? Icons.light_mode
@@ -112,7 +119,7 @@ class ProfesorHomeScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Tienes $pendientes solicitud(es) de cita pendiente(s).',
+                        'Tienes $pendientes solicitud(es) o propuesta(s) por responder.',
                         style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ),

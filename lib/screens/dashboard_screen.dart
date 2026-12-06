@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme/theme_controller.dart';
-import '../models/usuario.dart';
 import '../services/auth_service.dart';
 import '../services/horario_service.dart';
 import '../widgets/clase_card.dart';
 import '../widgets/quick_access_tile.dart';
+import '../widgets/notification_bell.dart';
 import '../widgets/saludo_header.dart';
 import 'amigos_screen.dart';
 import 'citas_screen.dart';
+import 'equipos_screen.dart';
 import 'horario_semanal_screen.dart';
 import 'perfil_screen.dart';
 
@@ -26,11 +27,17 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Krono'),
         actions: [
+          NotificationBell(usuarioId: usuario.id),
           IconButton(
-            icon: Icon(theme.mode == ThemeMode.dark
-                ? Icons.light_mode
-                : Icons.dark_mode),
+            icon: Icon(
+              theme.mode == ThemeMode.dark ? Icons.light_mode : Icons.dark_mode,
+            ),
             onPressed: theme.toggle,
+          ),
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            icon: const Icon(Icons.logout),
+            onPressed: () => context.read<AuthService>().logout(),
           ),
         ],
       ),
@@ -42,8 +49,10 @@ class DashboardScreen extends StatelessWidget {
             SaludoHeader(usuario: usuario),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
-              child: Text('Hoy',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              child: Text(
+                'Hoy',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
             if (clasesHoy.isEmpty)
               const Padding(
@@ -51,15 +60,16 @@ class DashboardScreen extends StatelessWidget {
                 child: Text('No tienes clases hoy. ¡Disfruta!'),
               )
             else
-              ...clasesHoy.map((c) => ClaseCard(
-                    clase: c,
-                    horario: horario,
-                    resaltarActiva: true,
-                  )),
+              ...clasesHoy.map(
+                (c) =>
+                    ClaseCard(clase: c, horario: horario, resaltarActiva: true),
+              ),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 24, 16, 8),
-              child: Text('Accesos rápidos',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              child: Text(
+                'Accesos rápidos',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -74,32 +84,44 @@ class DashboardScreen extends StatelessWidget {
                   QuickAccessTile(
                     icon: Icons.event_available,
                     label: 'Agendar cita',
-                    onTap: () => Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const CitasScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CitasScreen()),
+                    ),
                   ),
                   QuickAccessTile(
                     icon: Icons.calendar_view_week,
                     label: 'Horario semanal',
                     onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const HorarioSemanalScreen())),
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const HorarioSemanalScreen(),
+                      ),
+                    ),
                   ),
                   QuickAccessTile(
                     icon: Icons.people_alt_outlined,
                     label: 'Amigos',
                     onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const AmigosScreen())),
+                      context,
+                      MaterialPageRoute(builder: (_) => const AmigosScreen()),
+                    ),
+                  ),
+                  QuickAccessTile(
+                    icon: Icons.groups_outlined,
+                    label: 'Equipos',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const EquiposScreen()),
+                    ),
                   ),
                   QuickAccessTile(
                     icon: Icons.person_outline,
                     label: 'Mi perfil',
                     onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const PerfilScreen())),
+                      context,
+                      MaterialPageRoute(builder: (_) => const PerfilScreen()),
+                    ),
                   ),
                 ],
               ),
