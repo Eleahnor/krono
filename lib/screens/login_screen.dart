@@ -106,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    'Demo alumno: 20230001\nDemo profesor: P001\nContraseña: krono123',
+                    'Demo alumno: 2023000001\nDemo profesor: P001\nContraseña: krono123',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12),
                   ),

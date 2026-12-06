@@ -1,9 +1,9 @@
 class ClaseHorario {
   final String id;
-  final String grupoId; // ← antes materiaId
-  final int diaSemana; // 1..7
-  final String horaInicio; // "07:00"
-  final String horaFin; // "08:30"
+  final String grupoId;
+  final int diaSemana;
+  final String horaInicio;
+  final String horaFin;
   final String salon;
   final bool esLaboratorio;
 
