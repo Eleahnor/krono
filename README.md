@@ -2,6 +2,15 @@
 
 Planificador escolar en Flutter con perfiles de alumno y profesor, horarios y citas.
 
+## Datos académicos de demostración
+
+- Incluye alumnos de Ingeniería en Sistemas Computacionales (ISC), Licenciatura en Ciencia de Datos (LCD) e Ingeniería en Inteligencia Artificial (IIA), además de tres profesores con grupos en distintas carreras.
+- Hay seis cuentas de alumno y tres de profesor en los datos de demostración. La contraseña de prueba es `krono123`; por ejemplo, `2023000004` inicia como alumna LCD y `2023000005` como alumno IIA.
+- Cada alumno tiene carrera y semestre asignados. Los perfiles permiten seleccionar de 1 a 12 semestres; el plan formal está pensado para 8.
+- Las clases usan bloques de 90 minutos entre 07:00 y 21:30, con descansos de 10:00 a 10:30 y de 18:00 a 18:30.
+- Los códigos de salón siguen el formato edificio+piso+salón: edificio 1–4, piso 0–2 (0 es planta baja) y salón 01–20. Por ejemplo, `1001` es edificio 1, planta baja, salón 01.
+- La pantalla de horarios muestra la ubicación desglosada, junto con carrera y semestre del grupo.
+
 ## Citas y equipos
 
 - Los alumnos pueden crear equipos con al menos dos integrantes, elegir una materia compartida e invitar amigos o alumnos registrados con su código.

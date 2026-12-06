@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/utils/campus.dart';
+import '../models/usuario.dart';
 import '../services/auth_service.dart';
 import '../services/horario_service.dart';
 import '../widgets/clase_card.dart';
@@ -81,7 +83,10 @@ class _HorarioSemanalScreenState extends State<HorarioSemanalScreen> {
   }
 
   void _mostrarInfoClase(
-      BuildContext context, dynamic clase, HorarioService horario) {
+    BuildContext context,
+    dynamic clase,
+    HorarioService horario,
+  ) {
     final materia = horario.materiaDeGrupo(clase.grupoId);
     final profe = horario.profesorDeGrupo(clase.grupoId);
     final grupo = horario.grupoDe(clase.grupoId);
@@ -93,10 +98,13 @@ class _HorarioSemanalScreenState extends State<HorarioSemanalScreen> {
         title: Row(
           children: [
             Container(
-                width: 16,
-                height: 16,
-                decoration:
-                    BoxDecoration(color: pastelColor, shape: BoxShape.circle)),
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                color: pastelColor,
+                shape: BoxShape.circle,
+              ),
+            ),
             const SizedBox(width: 8),
             Expanded(child: Text(materia.nombre)),
           ],
@@ -105,20 +113,27 @@ class _HorarioSemanalScreenState extends State<HorarioSemanalScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Clave: ${materia.clave}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'Clave: ${materia.clave}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
             Text('Profesor: ${profe.nombre}'),
             const SizedBox(height: 8),
-            Text('Salón: ${clase.salon}'),
+            Text('Salón: ${descripcionSalon(clase.salon)} (${clase.salon})'),
+            const SizedBox(height: 8),
+            Text('Carrera: ${grupo.carrera.nombre}'),
+            const SizedBox(height: 8),
+            Text('Semestre: ${grupo.semestre}º'),
             const SizedBox(height: 8),
             Text('Periodo: ${grupo.periodo}'),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cerrar')),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cerrar'),
+          ),
         ],
       ),
     );
@@ -131,11 +146,12 @@ class _HorarioSemanalScreenState extends State<HorarioSemanalScreen> {
 
     final clasesPorDia = <int, List<dynamic>>{};
     for (var dia = 1; dia <= 7; dia++) {
-      final clases = horario
-          .clasesDeAlumno(usuario.id)
-          .where((c) => c.diaSemana == dia)
-          .toList()
-        ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+      final clases =
+          horario
+              .clasesDeAlumno(usuario.id)
+              .where((c) => c.diaSemana == dia)
+              .toList()
+            ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
       if (clases.isNotEmpty) clasesPorDia[dia] = clases;
     }
 
@@ -180,34 +196,46 @@ class _HorarioSemanalScreenState extends State<HorarioSemanalScreen> {
         onSelected: _cambiarVista,
         itemBuilder: (context) => [
           const PopupMenuItem(
-              value: VistaHorario.lista, child: Text('Vista en Lista')),
+            value: VistaHorario.lista,
+            child: Text('Vista en Lista'),
+          ),
           const PopupMenuItem(
-              value: VistaHorario.lotes, child: Text('Vista por Lotes')),
+            value: VistaHorario.lotes,
+            child: Text('Vista por Lotes'),
+          ),
           const PopupMenuItem(
-              value: VistaHorario.horizontal, child: Text('Vista Horizontal')),
+            value: VistaHorario.horizontal,
+            child: Text('Vista Horizontal'),
+          ),
         ],
       ),
       IconButton(
         icon: const Icon(Icons.share),
-        onPressed: () => Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const CompartirHorarioScreen())),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CompartirHorarioScreen()),
+        ),
       ),
     ];
   }
 
   Widget _buildVistaActual(
-      HorarioService horario, Map<int, List<dynamic>> clasesPorDia) {
+    HorarioService horario,
+    Map<int, List<dynamic>> clasesPorDia,
+  ) {
     switch (_vistaActual) {
       case VistaHorario.lista:
         return _VistaLista(
-            horario: horario,
-            clasesPorDia: clasesPorDia,
-            onTapClase: (c) => _mostrarInfoClase(context, c, horario));
+          horario: horario,
+          clasesPorDia: clasesPorDia,
+          onTapClase: (c) => _mostrarInfoClase(context, c, horario),
+        );
       case VistaHorario.horizontal:
         return _VistaHorizontal(
-            horario: horario,
-            clasesPorDia: clasesPorDia,
-            onTapClase: (c) => _mostrarInfoClase(context, c, horario));
+          horario: horario,
+          clasesPorDia: clasesPorDia,
+          onTapClase: (c) => _mostrarInfoClase(context, c, horario),
+        );
       default:
         return const SizedBox.shrink();
     }
@@ -222,10 +250,11 @@ class _VistaLista extends StatelessWidget {
   final Map<int, List<dynamic>> clasesPorDia;
   final Function(dynamic) onTapClase;
 
-  const _VistaLista(
-      {required this.horario,
-      required this.clasesPorDia,
-      required this.onTapClase});
+  const _VistaLista({
+    required this.horario,
+    required this.clasesPorDia,
+    required this.onTapClase,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -237,15 +266,18 @@ class _VistaLista extends StatelessWidget {
             _EncabezadoDia(texto: _HorarioSemanalScreenState._dias[dia - 1]),
             for (final clase in clasesPorDia[dia]!)
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
                 child: ClaseCard(
                   clase: clase,
                   horario: horario,
                   onTap: () => onTapClase(clase),
                   // Pasamos solo el pastel puro
                   color: _HorarioSemanalScreenState._colorDeMateria(
-                      horario.materiaDeGrupo(clase.grupoId).nombre),
+                    horario.materiaDeGrupo(clase.grupoId).nombre,
+                  ),
                 ),
               ),
           ],
@@ -262,10 +294,11 @@ class _VistaLotes extends StatelessWidget {
   final Map<int, List<dynamic>> clasesPorDia;
   final Function(dynamic) onTapClase;
 
-  const _VistaLotes(
-      {required this.horario,
-      required this.clasesPorDia,
-      required this.onTapClase});
+  const _VistaLotes({
+    required this.horario,
+    required this.clasesPorDia,
+    required this.onTapClase,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +319,8 @@ class _VistaLotes extends StatelessWidget {
                 onTap: () => onTapClase(c), // <-- CORREGIDO: era 'clase'
                 // Pasamos solo el pastel puro
                 color: _HorarioSemanalScreenState._colorDeMateria(
-                    horario.materiaDeGrupo(c.grupoId).nombre),
+                  horario.materiaDeGrupo(c.grupoId).nombre,
+                ),
               ),
             );
           }).toList(),
@@ -304,10 +338,11 @@ class _VistaHorizontal extends StatelessWidget {
   final Map<int, List<dynamic>> clasesPorDia;
   final Function(dynamic) onTapClase;
 
-  const _VistaHorizontal(
-      {required this.horario,
-      required this.clasesPorDia,
-      required this.onTapClase});
+  const _VistaHorizontal({
+    required this.horario,
+    required this.clasesPorDia,
+    required this.onTapClase,
+  });
 
   int _toMin(String s) {
     final p = s.split(':');
@@ -360,9 +395,13 @@ class _VistaHorizontal extends StatelessWidget {
                     height: 40,
                     color: headerColor,
                     alignment: Alignment.center,
-                    child: Text(_HorarioSemanalScreenState._diasCortos[i],
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, color: textColor)),
+                    child: Text(
+                      _HorarioSemanalScreenState._diasCortos[i],
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -379,21 +418,25 @@ class _VistaHorizontal extends StatelessWidget {
                           height: altoBloque,
                           color: baseColor,
                           alignment: Alignment.center,
-                          child: Text(horaStr,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: t % 60 == 0
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: t % 60 == 0
-                                      ? textColor
-                                      : textColor.withOpacity(0.5))),
+                          child: Text(
+                            horaStr,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: t % 60 == 0
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color: t % 60 == 0
+                                  ? textColor
+                                  : textColor.withOpacity(0.5),
+                            ),
+                          ),
                         ),
                         for (var i = 0; i < 7; i++)
                           Container(
-                              width: anchoDia,
-                              height: altoBloque,
-                              color: baseColor),
+                            width: anchoDia,
+                            height: altoBloque,
+                            color: baseColor,
+                          ),
                       ],
                     );
                   }).toList(),
@@ -401,8 +444,16 @@ class _VistaHorizontal extends StatelessWidget {
                 for (var dia = 1; dia <= 7; dia++)
                   if (clasesPorDia.containsKey(dia))
                     for (final clase in clasesPorDia[dia]!)
-                      _buildTarjeta(context, clase, dia, minHora, anchoHora,
-                          anchoDia, altoBloque, isDark),
+                      _buildTarjeta(
+                        context,
+                        clase,
+                        dia,
+                        minHora,
+                        anchoHora,
+                        anchoDia,
+                        altoBloque,
+                        isDark,
+                      ),
               ],
             ),
           ],
@@ -412,14 +463,15 @@ class _VistaHorizontal extends StatelessWidget {
   }
 
   Widget _buildTarjeta(
-      BuildContext context,
-      dynamic clase,
-      int dia,
-      int minHora,
-      double anchoHora,
-      double anchoDia,
-      double altoBloque,
-      bool isDark) {
+    BuildContext context,
+    dynamic clase,
+    int dia,
+    int minHora,
+    double anchoHora,
+    double anchoDia,
+    double altoBloque,
+    bool isDark,
+  ) {
     final inicio = _toMin(clase.horaInicio);
     final fin = _toMin(clase.horaFin);
     final duracion = fin - inicio;
@@ -454,24 +506,29 @@ class _VistaHorizontal extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(nombre,
-                  style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      height: 1.1,
-                      color: txtColor),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis),
+              Text(
+                nombre,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  height: 1.1,
+                  color: txtColor,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               if (altura > 50) ...[
                 const SizedBox(height: 4),
-                Text(clase.salon,
-                    style: TextStyle(
-                        fontSize: 9,
-                        color:
-                            isDark ? pastel.withOpacity(0.8) : Colors.black54),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-              ]
+                Text(
+                  clase.salon,
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: isDark ? pastel.withOpacity(0.8) : Colors.black54,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ],
           ),
         ),
@@ -488,11 +545,12 @@ class _EncabezadoDia extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(texto,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.bold)),
+      child: Text(
+        texto,
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
     );
   }
 }

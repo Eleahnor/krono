@@ -44,6 +44,8 @@ class AuthService extends ChangeNotifier {
     bool? trabaja,
     String? horarioLaboral,
     Turno? turno,
+    Carrera? carrera,
+    int? semestre,
   }) {
     final u = _actual;
     if (u == null) return;
@@ -58,6 +60,9 @@ class AuthService extends ChangeNotifier {
       horarioLaboral: horarioLaboral ?? u.horarioLaboral,
       correo: correo ?? u.correo,
       fotoUrl: u.fotoUrl,
+      genero: u.genero,
+      carrera: carrera ?? u.carrera,
+      semestre: semestre ?? u.semestre,
     );
     notifyListeners();
   }

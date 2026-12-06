@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/colors.dart';
+import '../core/utils/campus.dart';
 import '../core/utils/snack.dart';
 import '../data/seed_data.dart';
 import '../models/cita.dart';
+import '../models/usuario.dart';
 import '../services/auth_service.dart';
 import '../services/cita_service.dart';
 import '../services/equipo_service.dart';
@@ -152,6 +154,7 @@ class _CitaProfesorCard extends StatelessWidget {
         : context.watch<EquipoService>().porId(cita.equipoId!);
     final alumno = SeedData.usuarioPorId(cita.alumnoId);
     final materia = horario.materiaDeGrupo(cita.grupoId);
+    final grupo = horario.grupoDe(cita.grupoId);
     final servicio = context.read<CitaService>();
 
     return Card(
@@ -181,6 +184,10 @@ class _CitaProfesorCard extends StatelessWidget {
               ),
             Text(
               '${materia.nombre} · ${materia.clave} · Grupo ${cita.grupoId}',
+            ),
+            Text(
+              '${grupo.carrera.codigo} · ${grupo.semestre}º semestre · '
+              '${descripcionSalon(grupo.salon)}',
             ),
             Text(
               'Fecha: ${DateFormat('EEE d MMM · HH:mm').format(cita.fechaHora)}',

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/colors.dart';
+import '../core/utils/campus.dart';
 import '../core/utils/snack.dart';
 import '../models/cita.dart';
+import '../models/usuario.dart';
 import '../services/auth_service.dart';
 import '../services/cita_service.dart';
 import '../services/horario_service.dart';
@@ -40,6 +42,7 @@ class CitasScreen extends StatelessWidget {
                 final cita = citas[i];
                 final materia = horario.materiaDeGrupo(cita.grupoId);
                 final profesor = horario.profesorDeGrupo(cita.grupoId);
+                final grupo = horario.grupoDe(cita.grupoId);
                 final servicio = context.read<CitaService>();
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -61,6 +64,10 @@ class CitasScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(profesor.nombre),
+                        Text(
+                          '${grupo.carrera.codigo} · ${grupo.semestre}º semestre · '
+                          'Salón ${descripcionSalon(grupo.salon)}',
+                        ),
                         Text(
                           'Fecha: ${DateFormat('EEE d MMM · HH:mm').format(cita.fechaHora)}',
                         ),
@@ -108,11 +115,8 @@ class CitasScreen extends StatelessWidget {
                               TextButton.icon(
                                 icon: const Icon(Icons.edit_calendar_outlined),
                                 label: const Text('Proponer otro horario'),
-                                onPressed: () => _proponerHorario(
-                                  context,
-                                  cita,
-                                  usuario.id,
-                                ),
+                                onPressed: () =>
+                                    _proponerHorario(context, cita, usuario.id),
                               ),
                             ],
                           )
@@ -123,11 +127,8 @@ class CitasScreen extends StatelessWidget {
                             child: TextButton.icon(
                               icon: const Icon(Icons.edit_calendar_outlined),
                               label: const Text('Modificar mi propuesta'),
-                              onPressed: () => _proponerHorario(
-                                context,
-                                cita,
-                                usuario.id,
-                              ),
+                              onPressed: () =>
+                                  _proponerHorario(context, cita, usuario.id),
                             ),
                           )
                         else if (cita.estado == EstadoCita.aceptada)
@@ -136,13 +137,11 @@ class CitasScreen extends StatelessWidget {
                             children: [
                               TextButton.icon(
                                 icon: const Icon(Icons.event_repeat),
-                                label:
-                                    const Text('Solicitar cambio de horario'),
-                                onPressed: () => _proponerHorario(
-                                  context,
-                                  cita,
-                                  usuario.id,
+                                label: const Text(
+                                  'Solicitar cambio de horario',
                                 ),
+                                onPressed: () =>
+                                    _proponerHorario(context, cita, usuario.id),
                               ),
                               TextButton.icon(
                                 style: TextButton.styleFrom(
@@ -207,11 +206,11 @@ class CitasScreen extends StatelessWidget {
     );
     if (propuesta == null || !context.mounted) return;
     final error = context.read<CitaService>().proponerReagendacion(
-          citaId: cita.id,
-          solicitanteId: usuarioId,
-          fechaHora: propuesta.fechaHora,
-          mensaje: propuesta.mensaje,
-        );
+      citaId: cita.id,
+      solicitanteId: usuarioId,
+      fechaHora: propuesta.fechaHora,
+      mensaje: propuesta.mensaje,
+    );
     if (error != null) {
       Snack.error(context, error);
     } else {
@@ -233,7 +232,9 @@ class CitasScreen extends StatelessWidget {
     final grupos = horario.materiasDeAlumno(alumnoId);
     if (grupos.isEmpty) {
       Snack.error(
-          context, 'No tienes materias disponibles para solicitar citas.');
+        context,
+        'No tienes materias disponibles para solicitar citas.',
+      );
       return;
     }
 
@@ -252,16 +253,19 @@ class CitasScreen extends StatelessWidget {
               DropdownButtonFormField<String>(
                 initialValue: grupoId,
                 items: grupos
-                    .map((g) => DropdownMenuItem(
-                          value: g.grupo.id,
-                          child: Text(
-                            '${g.materia.nombre} · ${g.profesor.nombre}',
-                          ),
-                        ))
+                    .map(
+                      (g) => DropdownMenuItem(
+                        value: g.grupo.id,
+                        child: Text(
+                          '${g.materia.nombre} · ${g.profesor.nombre}',
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => setState(() => grupoId = v),
-                decoration:
-                    const InputDecoration(labelText: 'Materia / Profesor'),
+                decoration: const InputDecoration(
+                  labelText: 'Materia / Profesor',
+                ),
               ),
               const SizedBox(height: 8),
               ListTile(
@@ -281,8 +285,15 @@ class CitasScreen extends StatelessWidget {
                     initialTime: TimeOfDay.fromDateTime(fecha),
                   );
                   if (hora == null) return;
-                  setState(() => fecha = DateTime(
-                      dia.year, dia.month, dia.day, hora.hour, hora.minute));
+                  setState(
+                    () => fecha = DateTime(
+                      dia.year,
+                      dia.month,
+                      dia.day,
+                      hora.hour,
+                      hora.minute,
+                    ),
+                  );
                 },
               ),
               TextField(

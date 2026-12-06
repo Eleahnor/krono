@@ -32,17 +32,26 @@ class SaludoHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('${_saludo()},',
-              style: const TextStyle(color: Colors.white70, fontSize: 16)),
+          Text(
+            '${_saludo()},',
+            style: const TextStyle(color: Colors.white70, fontSize: 16),
+          ),
           const SizedBox(height: 4),
-          Text(usuario.nombreMostrar,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold)),
+          Text(
+            usuario.nombreMostrar,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text('Turno ${usuario.turno.name} · Boleta ${usuario.boleta}',
-              style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          Text(
+            '${usuario.carrera?.nombre ?? "Carrera sin especificar"} · '
+            '${usuario.semestre ?? "—"}º semestre\n'
+            'Turno ${usuario.turno.name} · Boleta ${usuario.boleta}',
+            style: const TextStyle(color: Colors.white60, fontSize: 12),
+          ),
         ],
       ),
     );

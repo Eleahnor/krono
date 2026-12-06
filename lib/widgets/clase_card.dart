@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/constants/colors.dart';
+import '../core/utils/campus.dart';
 import '../models/clase_horario.dart';
+import '../models/usuario.dart';
 import '../services/horario_service.dart';
 
 class ClaseCard extends StatelessWidget {
@@ -68,8 +70,8 @@ class ClaseCard extends StatelessWidget {
         side: _activaAhora
             ? const BorderSide(color: KronoColors.info, width: 2)
             : isDark
-                ? BorderSide(color: pastelColor.withOpacity(0.5), width: 1.5)
-                : BorderSide.none,
+            ? BorderSide(color: pastelColor.withOpacity(0.5), width: 1.5)
+            : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -82,44 +84,55 @@ class ClaseCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(materia.nombre,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                          color: textColor, // <-- Resalta en ambos modos
-                        )),
+                    child: Text(
+                      materia.nombre,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: textColor, // <-- Resalta en ambos modos
+                      ),
+                    ),
                   ),
                   if (clase.esLaboratorio)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: isDark
                             ? pastelColor.withOpacity(.2)
                             : KronoColors.info.withOpacity(.25),
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text('Lab',
-                          style: TextStyle(fontSize: 12, color: textColor)),
+                      child: Text(
+                        'Lab',
+                        style: TextStyle(fontSize: 12, color: textColor),
+                      ),
                     ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text('${profe.nombre} · ${materia.clave}',
-                  style: TextStyle(color: subTextColor)),
+              Text(
+                '${profe.nombre} · ${materia.clave}',
+                style: TextStyle(color: subTextColor),
+              ),
               const SizedBox(height: 6),
               Row(
                 children: [
                   Icon(Icons.schedule, size: 16, color: subTextColor),
                   const SizedBox(width: 4),
-                  Text('${clase.horaInicio} – ${clase.horaFin}',
-                      style: TextStyle(color: subTextColor)),
-                  const SizedBox(width: 12),
-                  Icon(Icons.room, size: 16, color: subTextColor),
-                  const SizedBox(width: 4),
-                  Text('${clase.salon} · ${grupo.periodo}',
-                      style: TextStyle(color: subTextColor)),
+                  Text(
+                    '${clase.horaInicio} – ${clase.horaFin}',
+                    style: TextStyle(color: subTextColor),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${descripcionSalon(clase.salon)} · ${grupo.carrera.codigo} '
+                '${grupo.semestre}º · ${grupo.periodo}',
+                style: TextStyle(color: subTextColor),
               ),
             ],
           ),

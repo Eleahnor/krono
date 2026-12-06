@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../core/constants/colors.dart';
+import '../core/utils/campus.dart';
 import '../data/seed_data.dart';
 import '../models/clase_horario.dart';
 import '../models/grupo.dart';
+import '../models/usuario.dart';
 import '../services/horario_service.dart';
 
 /// Card de clase usada en la vista del profesor:
@@ -11,8 +13,11 @@ class ProfesorClaseCard extends StatelessWidget {
   final ClaseHorario clase;
   final HorarioService horario;
 
-  const ProfesorClaseCard(
-      {super.key, required this.clase, required this.horario});
+  const ProfesorClaseCard({
+    super.key,
+    required this.clase,
+    required this.horario,
+  });
 
   List<String> get _alumnosDelGrupo {
     final ids = <String>[];
@@ -42,10 +47,13 @@ class ProfesorClaseCard extends StatelessWidget {
                 : KronoColors.primary,
           ),
         ),
-        title: Text('${materia.nombre} · ${materia.clave}',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          '${materia.nombre} · ${materia.clave}',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Text(
-          '${clase.horaInicio}–${clase.horaFin} · ${clase.salon}\n'
+          '${clase.horaInicio}–${clase.horaFin} · ${descripcionSalon(clase.salon)}\n'
+          '${grupo.carrera.codigo} · ${grupo.semestre}º semestre · '
           '${alumnos.length} alumno(s) · ${grupo.periodo}',
         ),
         children: [
@@ -58,7 +66,10 @@ class ProfesorClaseCard extends StatelessWidget {
                 dense: true,
                 leading: CircleAvatar(child: Text(u.nombre[0])),
                 title: Text(u.nombreMostrar),
-                subtitle: Text('Boleta ${u.boleta} · Turno ${u.turno.name}'),
+                subtitle: Text(
+                  'Boleta ${u.boleta} · ${u.carrera?.codigo ?? "—"} '
+                  '${u.semestre ?? "—"}º semestre · Turno ${u.turno.name}',
+                ),
               );
             }),
         ],

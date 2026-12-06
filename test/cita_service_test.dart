@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:krono/data/seed_data.dart';
 import 'package:krono/models/cita.dart';
+import 'package:krono/models/clase_horario.dart';
 import 'package:krono/models/usuario.dart';
+import 'package:krono/core/constants/horario_academico.dart';
+import 'package:krono/core/utils/campus.dart';
 import 'package:krono/services/amistad_service.dart';
 import 'package:krono/services/cita_service.dart';
 import 'package:krono/services/equipo_service.dart';
@@ -11,6 +14,59 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Datos académicos de prueba', () {
+    test('alumnos, carreras, semestres, salones y horarios son válidos', () {
+      SeedData.validarTodo();
+      final alumnos = SeedData.usuarios.where(
+        (usuario) => usuario.rol == Rol.alumno,
+      );
+      expect(
+        alumnos.map((alumno) => alumno.carrera).toSet(),
+        containsAll(Carrera.values),
+      );
+      expect(
+        alumnos.every(
+          (alumno) =>
+              alumno.semestre != null &&
+              alumno.semestre! >= 1 &&
+              alumno.semestre! <= 12,
+        ),
+        isTrue,
+      );
+      expect(
+        SeedData.grupos.every(
+          (grupo) =>
+              RegExp(r'^[1-4][0-2](0[1-9]|1[0-9]|20)$').hasMatch(grupo.salon),
+        ),
+        isTrue,
+      );
+      expect(
+        SeedData.horariosPorGrupo.values.every(
+          (clase) =>
+              HorarioAcademico.esBloqueValido(clase.horaInicio, clase.horaFin),
+        ),
+        isTrue,
+      );
+      expect(HorarioAcademico.descansos, [(600, 630), (1080, 1110)]);
+      expect(SeedData.horariosAlumnos.values.every(_sinTraslapes), isTrue);
+      expect(SeedData.horariosProfesores.values.every(_sinTraslapes), isTrue);
+      expect(descripcionSalon('1001'), 'Edificio 1 · Planta baja · Salón 01');
+      expect(descripcionSalon('4201'), 'Edificio 4 · Piso 2 · Salón 01');
+    });
+
+    test('cada profesor imparte grupos de varias carreras', () {
+      for (final profesor in SeedData.usuarios.where(
+        (usuario) => usuario.rol == Rol.profesor,
+      )) {
+        final carreras = SeedData.grupos
+            .where((grupo) => grupo.profesorId == profesor.id)
+            .map((grupo) => grupo.carrera)
+            .toSet();
+        expect(carreras.length, greaterThan(1), reason: profesor.id);
+      }
+    });
+  });
 
   group('CitaService reagendaciones', () {
     late NotificacionService notificaciones;
@@ -132,6 +188,13 @@ void main() {
         isNotNull,
       );
     });
+
+    test('carrera y semestre se conservan al serializar un perfil', () {
+      final alumno = SeedData.usuarioPorId('A5');
+      final restaurado = Usuario.fromMap(alumno.toMap());
+      expect(restaurado.carrera, Carrera.iia);
+      expect(restaurado.semestre, 5);
+    });
   });
 
   group('Equipos y citas grupales', () {
@@ -251,4 +314,22 @@ void main() {
       const Duration(minutes: 30),
     ]);
   });
+}
+
+bool _sinTraslapes(List<ClaseHorario> clases) {
+  int minutos(String hora) {
+    final partes = hora.split(':').map(int.parse).toList();
+    return partes[0] * 60 + partes[1];
+  }
+
+  for (var dia = 1; dia <= 7; dia++) {
+    final delDia = clases.where((clase) => clase.diaSemana == dia).toList()
+      ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+    for (var i = 1; i < delDia.length; i++) {
+      if (minutos(delDia[i - 1].horaFin) > minutos(delDia[i].horaInicio)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }

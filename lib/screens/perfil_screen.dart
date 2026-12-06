@@ -18,6 +18,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
   late TextEditingController _horarioLaboral;
   bool _trabaja = false;
   Turno _turno = Turno.matutino;
+  Carrera _carrera = Carrera.isc;
+  int _semestre = 1;
   bool _init = false;
 
   @override
@@ -31,6 +33,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
     _horarioLaboral = TextEditingController(text: u.horarioLaboral ?? '');
     _trabaja = u.trabaja;
     _turno = u.turno;
+    _carrera = u.carrera ?? Carrera.isc;
+    _semestre = u.semestre ?? 1;
     _init = true;
   }
 
@@ -47,14 +51,19 @@ class _PerfilScreenState extends State<PerfilScreen> {
             child: CircleAvatar(
               radius: 44,
               backgroundColor: KronoColors.primary,
-              child: Text(u.nombre[0],
-                  style: const TextStyle(fontSize: 36, color: Colors.white)),
+              child: Text(
+                u.nombre[0],
+                style: const TextStyle(fontSize: 36, color: Colors.white),
+              ),
             ),
           ),
           const SizedBox(height: 8),
           Center(
-              child: Text('Boleta ${u.boleta}',
-                  style: const TextStyle(fontWeight: FontWeight.bold))),
+            child: Text(
+              'Boleta ${u.boleta}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
           const SizedBox(height: 20),
           TextField(
             controller: _nombre,
@@ -79,6 +88,35 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 .toList(),
             onChanged: (v) => setState(() => _turno = v!),
           ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<Carrera>(
+            value: _carrera,
+            decoration: const InputDecoration(labelText: 'Carrera'),
+            items: Carrera.values
+                .map((c) => DropdownMenuItem(value: c, child: Text(c.nombre)))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _carrera = v);
+            },
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<int>(
+            value: _semestre,
+            decoration: const InputDecoration(labelText: 'Semestre cursado'),
+            items: List.generate(12, (i) => i + 1)
+                .map((s) => DropdownMenuItem(value: s, child: Text('$s')))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _semestre = v);
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text(
+              'El plan formal contempla 8 semestres; puedes registrar hasta 12.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
           SwitchListTile(
             title: const Text('¿Trabajas actualmente?'),
             value: _trabaja,
@@ -100,6 +138,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
                 trabaja: _trabaja,
                 horarioLaboral: _trabaja ? _horarioLaboral.text.trim() : null,
                 turno: _turno,
+                carrera: _carrera,
+                semestre: _semestre,
               );
               Snack.ok(context, 'Perfil actualizado');
             },
