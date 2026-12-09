@@ -47,3 +47,9 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 /android/build/
+
+# Llaves del backend (RNF-07): nunca subir a Git
+env.json
+
+# Credenciales locales de Supabase (nunca subir)
+supabase/credenciales.local.txt
