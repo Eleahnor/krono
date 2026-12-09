@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- ESCOMeet: calendario + dos personas que se encuentran + cita confirmada -->
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3D3DF5"/>
+      <stop offset="1" stop-color="#14247A"/>
+    </linearGradient>
+    <linearGradient id="acento" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8CE8F4"/>
+      <stop offset="1" stop-color="#3FB2D8"/>
+    </linearGradient>
+    <linearGradient id="check" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#0E9F6E"/>
+    </linearGradient>
+  </defs>
+  <g id="fondo-icono">
+    <rect width="1024" height="1024" rx="232" fill="url(#fondo)"/>
+    <circle cx="860" cy="150" r="300" fill="#FFFFFF" opacity="0.07"/>
+    <circle cx="120" cy="930" r="220" fill="#FFFFFF" opacity="0.05"/>
+  </g>
+  <g id="simbolo">
+    <rect x="212" y="262" width="600" height="540" rx="84" fill="#FFFFFF"/>
+    <path d="M212 346a84 84 0 0 1 84-84h432a84 84 0 0 1 84 84v54H212z" fill="url(#acento)"/>
+    <rect x="344" y="200" width="48" height="128" rx="24" fill="#E6EAFF" stroke="#14247A" stroke-width="10"/>
+    <rect x="632" y="200" width="48" height="128" rx="24" fill="#E6EAFF" stroke="#14247A" stroke-width="10"/>
+    <circle cx="430" cy="520" r="70" fill="#2F2FE4"/>
+    <path d="M318 744a112 112 0 0 1 224 0z" fill="#2F2FE4"/>
+    <circle cx="594" cy="520" r="70" fill="#3FB2D8"/>
+    <path d="M482 744a112 112 0 0 1 224 0z" fill="#3FB2D8" opacity="0.95"/>
+    <circle cx="790" cy="780" r="124" fill="#FFFFFF"/>
+    <circle cx="790" cy="780" r="100" fill="url(#check)"/>
+    <path d="M738 782l36 36 70-74" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
