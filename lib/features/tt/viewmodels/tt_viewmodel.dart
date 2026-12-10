@@ -1,8 +1,8 @@
-import 'package:csv/csv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/horario_academico.dart';
 import '../../../core/errors/app_exception.dart';
+import '../../../data/importacion/lector_archivos.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/catalogo.dart';
 import '../../../domain/models/trabajo_terminal.dart';
@@ -41,20 +41,22 @@ class FilaImportacionTT {
     this.seguimiento = '',
   });
 
-  static List<String> _lista(String texto) =>
-      texto.split(RegExp(r'[;|/]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+  /// Varios valores en una celda: ";", "|", "/", "," o un salto de línea
+  /// (en Excel es común escribir uno por renglón dentro de la celda).
+  static List<String> lista(String texto) =>
+      texto.split(RegExp(r'[;|/,\n]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
   /// Convierte la fila a un TT; devuelve los errores encontrados.
   ({TrabajoTerminal? tt, List<String> errores}) resolver(Catalogo cat, {String? creadoPor}) {
     final errores = <String>[];
     final alumnos = <String>[];
-    for (final b in _lista(integrantes)) {
+    for (final b in lista(integrantes)) {
       final a = cat.alumnoPorBoleta(b);
       a == null ? errores.add('Alumno $b no registrado') : alumnos.add(a.id);
     }
     List<String> profes(String texto, String rol) {
       final ids = <String>[];
-      for (final referencia in _lista(texto)) {
+      for (final referencia in lista(texto)) {
         final p = cat.profesorPorReferencia(referencia);
         if (p == null) {
           errores.add('$rol "$referencia" no encontrado');
@@ -137,25 +139,55 @@ class TTViewModel {
     ref.read(versionDatosProvider.notifier).incrementar();
   }
 
-  /// Lee un CSV de la CATT y devuelve filas editables (vista previa).
-  List<FilaImportacionTT> leerCsv(String contenido) {
-    final filas = csv.decode(contenido.replaceFirst('﻿', ''));
-    if (filas.isEmpty) throw const AppException('El archivo está vacío.');
-    final encabezado = filas.first.map((c) => c.toString().trim().toLowerCase()).toList();
+  /// Lee un CSV (o texto copiado de Excel) de la CATT.
+  List<FilaImportacionTT> leerCsv(String contenido) =>
+      leerTabla(LectorArchivos.tablaDesdeTexto(contenido));
+
+  /// Encabezados equivalentes que suelen usarse en los formatos de la CATT.
+  static const _sinonimos = {
+    'titulo del trabajo': 'titulo',
+    'titulo del tt': 'titulo',
+    'nombre del tt': 'titulo',
+    'alumnos': 'integrantes',
+    'boletas': 'integrantes',
+    'director': 'directores',
+    'directores de tt': 'directores',
+    'sinodal': 'sinodales',
+    'profesor de seguimiento': 'seguimiento',
+    'no. de folio': 'folio',
+    'numero de tt': 'folio',
+  };
+
+  static String _encabezado(String celda) {
+    const acentos = {'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u'};
+    final t = celda.trim().toLowerCase().split('').map((c) => acentos[c] ?? c).join().replaceAll(RegExp(r'\s+'), ' ');
+    return _sinonimos[t] ?? t;
+  }
+
+  /// Lee la tabla (CSV o la primera hoja de un .xlsx) y devuelve filas
+  /// editables para la vista previa (RF-13). El encabezado puede estar
+  /// después de algunas filas de título.
+  List<FilaImportacionTT> leerTabla(List<List<String>> filas) {
+    if (filas.every((f) => f.every((c) => c.trim().isEmpty))) {
+      throw const AppException('El archivo está vacío.');
+    }
+    final iEnc = filas.indexWhere((f) => f.map(_encabezado).toSet().containsAll(const ['folio', 'titulo']));
+    final encabezado = (iEnc < 0 ? filas.first : filas[iEnc]).map(_encabezado).toList();
     final faltan = columnas.where((c) => !encabezado.contains(c)).toList();
     if (faltan.isNotEmpty) {
       throw AppException('Faltan columnas: ${faltan.join(', ')}.');
     }
-    String valor(List<dynamic> fila, String col) {
+    String valor(List<String> fila, String col) {
       final i = encabezado.indexOf(col);
-      return i < fila.length ? fila[i].toString().trim() : '';
+      return i < fila.length ? fila[i].trim() : '';
     }
 
+    final inicio = (iEnc < 0 ? 0 : iEnc) + 1;
     return [
-      for (final (i, fila) in filas.skip(1).indexed)
-        if (fila.any((c) => c.toString().trim().isNotEmpty))
+      for (final (i, fila) in filas.skip(inicio).indexed)
+        if (fila.any((c) => c.trim().isNotEmpty))
           FilaImportacionTT(
-            linea: i + 2,
+            linea: inicio + i + 1,
             folio: valor(fila, 'folio'),
             titulo: valor(fila, 'titulo'),
             etapa: valor(fila, 'etapa'),

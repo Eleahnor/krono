@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +7,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/vistas_estado.dart';
+import '../../../data/importacion/lector_archivos.dart';
 import '../../../data/providers.dart';
 import '../../../domain/models/catalogo.dart';
 import '../../../domain/models/trabajo_terminal.dart';
@@ -17,7 +16,8 @@ import '../../auth/viewmodels/sesion_viewmodel.dart';
 import '../viewmodels/tt_viewmodel.dart';
 import '../widgets/tt_widgets.dart';
 
-/// Importación masiva de Trabajos Terminales desde un CSV de la CATT (RF-13).
+/// Importación masiva de Trabajos Terminales desde un Excel (.xlsx) o CSV de
+/// la CATT (RF-13).
 ///
 /// Antes de escribir en la base se muestra una vista previa editable: cada
 /// fila se valida contra el catálogo (RN-06) y la CATT puede corregirla,
@@ -48,34 +48,30 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
     setState(() => _leyendo = true);
     try {
       final archivo = await FilePicker.pickFile(
-        dialogTitle: 'Elige el CSV de Trabajos Terminales',
+        dialogTitle: 'Elige el Excel o CSV de Trabajos Terminales',
         type: FileType.custom,
-        allowedExtensions: const ['csv'],
+        allowedExtensions: LectorArchivos.extensionesTabla,
       );
       if (archivo == null) return;
-      final texto = _decodificar(await archivo.readAsBytes());
+      final contenido = await LectorArchivos.leer(await archivo.readAsBytes(), archivo.name);
       if (!mounted) return;
-      _cargar(texto, archivo.name);
+      switch (contenido) {
+        case TablaImportada(:final filas):
+          _cargar(() => ref.read(ttViewModelProvider).leerTabla(filas), archivo.name);
+        case TextoImportado():
+          throw const AppException('Usa un archivo .xlsx o .csv.');
+      }
     } on AppException catch (e) {
       if (mounted) Avisos.error(context, e);
     } catch (_) {
       if (mounted) {
         Avisos.error(
           context,
-          const AppException('No se pudo abrir el archivo. Verifica que sea un CSV e intenta de nuevo.'),
+          const AppException('No se pudo abrir el archivo. Verifica que sea .xlsx o .csv e intenta de nuevo.'),
         );
       }
     } finally {
       if (mounted) setState(() => _leyendo = false);
-    }
-  }
-
-  /// Excel suele guardar en UTF-8 (con BOM) o en Latin-1.
-  String _decodificar(Uint8List bytes) {
-    try {
-      return utf8.decode(bytes);
-    } on FormatException {
-      return latin1.decode(bytes);
     }
   }
 
@@ -85,14 +81,14 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
       builder: (_) => const _DialogoPegarCsv(),
     );
     if (texto == null || !mounted) return;
-    _cargar(texto, 'Texto pegado');
+    _cargar(() => ref.read(ttViewModelProvider).leerCsv(texto), 'Texto pegado');
   }
 
-  void _cargar(String texto, String origen) {
+  void _cargar(List<FilaImportacionTT> Function() leer, String origen) {
     try {
-      final filas = ref.read(ttViewModelProvider).leerCsv(texto);
+      final filas = leer();
       if (filas.isEmpty) {
-        throw const AppException('El CSV no tiene filas de datos debajo del encabezado.');
+        throw const AppException('El archivo no tiene filas de datos debajo del encabezado.');
       }
       setState(() {
         _filas = filas;
@@ -103,7 +99,7 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
     } catch (_) {
       Avisos.error(
         context,
-        const AppException('No se pudo leer el CSV. Revisa que esté separado por comas.'),
+        const AppException('No se pudo leer el archivo. Revisa que tenga el encabezado de columnas.'),
       );
     }
   }
@@ -248,12 +244,13 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
                     for (final c in TTViewModel.columnas) Chip(label: Text(c)),
                   ]),
                   const SizedBox(height: 12),
-                  const _Punto('La primera fila es el encabezado; el orden de las columnas no importa.'),
+                  const _Punto('Excel (.xlsx, primera hoja) o CSV. Se toma como encabezado la fila con '
+                      '"folio" y "titulo"; el orden de las columnas no importa.'),
                   const _Punto('etapa: TT1, TT2 o TTR.'),
                   const _Punto('integrantes: boletas de 1 a 4 alumnos.'),
                   const _Punto('directores (1 o 2), sinodales (3) y seguimiento (1): '
                       'número de empleado o correo del profesor.'),
-                  const _Punto('Separa varios valores de una misma celda con ";".'),
+                  const _Punto('Separa varios valores de una misma celda con ";" o uno por renglón.'),
                   const SizedBox(height: 12),
                   Row(children: [
                     Expanded(child: Text('Ejemplo', style: context.textos.labelLarge)),
@@ -293,13 +290,13 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
                       child: CircularProgressIndicator(strokeWidth: 2.5),
                     )
                   : const Icon(Icons.upload_file),
-              label: const Text('Elegir archivo CSV'),
+              label: const Text('Elegir Excel o CSV'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _leyendo ? null : _pegar,
               icon: const Icon(Icons.content_paste),
-              label: const Text('Pegar CSV'),
+              label: const Text('Pegar desde Excel o CSV'),
             ),
           ],
         ),
@@ -317,7 +314,7 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
         title: const Text('Vista previa'),
         actions: [
           IconButton(
-            tooltip: 'Cargar otro CSV',
+            tooltip: 'Cargar otro archivo',
             icon: const Icon(Icons.restart_alt),
             onPressed: _importando ? null : _descartar,
           ),
@@ -329,7 +326,7 @@ class _TTImportViewState extends ConsumerState<TTImportView> {
         itemBuilder: (_, i) {
           if (i == 0) {
             return _Resumen(
-              origen: _origen ?? 'CSV',
+              origen: _origen ?? 'Archivo',
               total: filas.length,
               validas: n,
               conErrores: conErrores,
@@ -440,7 +437,7 @@ class _Conteo extends StatelessWidget {
       );
 }
 
-/// Tarjeta editable de una fila del CSV.
+/// Tarjeta editable de una fila del archivo.
 class _TarjetaFila extends StatelessWidget {
   final FilaImportacionTT fila;
   final _Revision revision;
@@ -456,8 +453,7 @@ class _TarjetaFila extends StatelessWidget {
     required this.onEditar,
   });
 
-  static int _cuenta(String texto) =>
-      texto.split(RegExp(r'[;|/]')).where((s) => s.trim().isNotEmpty).length;
+  static int _cuenta(String texto) => FilaImportacionTT.lista(texto).length;
 
   @override
   Widget build(BuildContext context) {
@@ -563,7 +559,7 @@ class _Punto extends StatelessWidget {
       );
 }
 
-/// Diálogo para pegar el contenido de un CSV.
+/// Diálogo para pegar un CSV o celdas copiadas de Excel.
 class _DialogoPegarCsv extends StatefulWidget {
   const _DialogoPegarCsv();
 
@@ -592,11 +588,12 @@ class _DialogoPegarCsvState extends State<_DialogoPegarCsv> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Pegar CSV'),
+        title: const Text('Pegar datos'),
         scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-            'Incluye la fila de encabezado: ${TTViewModel.columnas.join(', ')}.',
+            'Copia las celdas en Excel (incluye el encabezado: ${TTViewModel.columnas.join(', ')}) '
+            'o pega el contenido de un CSV.',
             style: context.textos.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -608,7 +605,7 @@ class _DialogoPegarCsvState extends State<_DialogoPegarCsv> {
             keyboardType: TextInputType.multiline,
             style: context.textos.bodySmall?.copyWith(fontFamily: 'monospace'),
             decoration: const InputDecoration(
-              labelText: 'Contenido del CSV',
+              labelText: 'Datos',
               alignLabelWithHint: true,
             ),
           ),
