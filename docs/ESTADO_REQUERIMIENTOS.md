@@ -38,7 +38,7 @@ versión monocromática (Android 13+) y logotipo en `assets/branding/`.
 | RN-01 Boleta regular | ✅ | `core/utils/validadores.dart`, `test/validadores_test.dart` |
 | RN-02 Boleta de movilidad | ✅ | Formato supuesto `DAE63` + 1 carácter + 4 dígitos hasta tener muestras reales |
 | RN-03 No. de empleado | ✅ | |
-| RN-04 Correos | ✅ | Formato y dominio; unicidad en perfil/registro y en BD (índices únicos). La verificación por enlace la hace Supabase Auth |
+| RN-04 Correos | ✅ | Formato y dominio; unicidad en perfil/registro y en BD (índices únicos). Verificación por enlace obligatoria: el perfil se crea hasta confirmar el correo. Profesor solo con `@ipn.mx`, validado en la app y en el servidor |
 | RN-05 Grupos | ✅ | Validación + coherencia letra/carrera en datos demo |
 | RN-06 Integración de TT | ✅ | `domain/rules/reglas_tt.dart` (completo para CATT, parcial para alta manual) |
 | RN-07 Cuotas por semestre | ✅ | Avance en detalle de TT; se bloquea la 6.ª cita de seguimiento |
@@ -57,12 +57,12 @@ versión monocromática (Android 13+) y logotipo en `assets/branding/`.
 | RF-05 Sesión y recuperación | E | ✅ | Token en `flutter_secure_storage`; JWT real con Supabase; cierre con confirmación; recuperación por correo (en demo no se envía) |
 | RF-06 Multi-rol | E | ✅ | Alumno, Profesor, Director externo, CATT y Moderador; funciones del profesor derivadas (docente, tutor, director, sinodal, seguimiento) |
 | RF-07 Captura de horario | E | ✅ | CRUD; autocompleta salón y profesor si existe Grupo + Materia |
-| RF-08 QR de horario | O | ⬜ | |
-| RF-09 Listas de grupo por PDF | I | ⬜ | Se puede reutilizar el patrón de importación con vista previa de TT |
+| RF-08 QR de horario | O | 🟡 | QR propio: un usuario comparte su horario y un alumno lo precarga (materias, grupos, salones y profesores) con vista previa, choques detectados y captura manual como alternativa. El QR del comprobante del SAES solo trae un enlace; leerlo requiere muestras reales |
+| RF-09 Listas de grupo por PDF | I | ✅ | PDF con texto, Excel (.xlsx) o CSV, pegar celdas o captura manual, siempre con vista previa editable. El alumno de la lista cuenta como "de clase" (RF-18) y la app le sugiere agregar el grupo. Los PDF escaneados (imagen) no se leen |
 | RF-10 Moderación de salones | I | ✅ | Cambia el salón de todas las sesiones del grupo |
 | RF-11 Croquis | I | ✅ | Plano vectorial propio (CustomPainter) con zoom, edificios tocables, pin y planta del piso con el salón resaltado (`3114` → Edificio 3, 1er piso, salón 14). La distribución interior es ilustrativa. El moderador ajusta el pin de cada edificio |
 | RF-12 Salones de presentación TT | O | ⬜ | |
-| RF-13 Carga masiva de TT | I | 🟡 | CSV con vista previa editable; falta `.xlsx` |
+| RF-13 Carga masiva de TT | I | ✅ | `.xlsx` (primera hoja) o `.csv`, o celdas pegadas de Excel; encabezado flexible y vista previa editable |
 | RF-14 Alta manual de TT | I | ✅ | |
 | RF-15 Buscador de profesores | E | ✅ | Filtros por nombre, turno y función |
 | RF-16 Franjas de disponibilidad | E | ✅ | Sin traslapes ni choques con clases; anticipación mínima |
@@ -91,12 +91,12 @@ versión monocromática (Android 13+) y logotipo en `assets/branding/`.
 | RNF-05 Material 3 | ✅ | Tema único, 48 dp, texto escalable, áreas seguras, gesto atrás predictivo. Falta medir contraste 4.5:1 |
 | RNF-06 Accesibilidad | ✅ | `Semantics`, tooltips, estados con icono + texto + color |
 | RNF-07 Seguridad | ✅ | Secure storage, llaves por `--dart-define-from-file`, `env.json` ignorado. En modo demo las credenciales nuevas se guardan cifradas en el dispositivo (simula al proveedor) |
-| RNF-08 RLS | ✅ | 49 políticas activas en el proyecto `escomeet`; sin sesión la API rechaza leer citas. El aislamiento entre usuarios se probó con PostgREST local (115 pruebas); falta repetirlo en la nube con dos cuentas |
+| RNF-08 RLS | ✅ | 53 políticas en 14 tablas del proyecto `escomeet`; sin sesión la API rechaza leer citas. El aislamiento entre usuarios se probó con PostgREST local (115 pruebas) y en la nube para `listas_grupo` (cada profesor solo sus grupos, cada alumno solo su renglón); falta repetirlo con dos cuentas en la app |
 | RNF-09 Concurrencia | ✅ | Índice único por franja + versión optimista; probado en modo local |
 | RNF-10 Confiabilidad | ✅ | Manejo global de errores (`ErrorHandler`), ningún error de red cierra la app |
 | RNF-11 Eficiencia | 🟡 | Se liberan cámara, timers, animaciones y suscripciones; RAM sin medir |
 | RNF-12 Mantenibilidad | ✅ | MVVM por capas y carpetas por módulo; falta que cada integrante haga commits |
-| RNF-13 Importación segura | ✅ | Vista previa editable antes de escribir |
+| RNF-13 Importación segura | ✅ | PDF, Excel y CSV con vista previa editable antes de escribir (TT, listas de grupo y horario por QR) |
 | RNF-14 Recursos gráficos | ✅ | El croquis se dibuja en vectores: no hay imagen que descargar ni cachear y no se pixela al acercar |
 | RNF-15 Plataforma | ✅ | Flutter + Riverpod + Supabase (proyecto `escomeet`, esquema por migraciones). Falta probar Realtime con dos dispositivos |
 
@@ -107,13 +107,14 @@ versión monocromática (Android 13+) y logotipo en `assets/branding/`.
 - El `qr_token` de asistencia lo puede leer cualquier participante; para endurecerlo hace falta una función `registrar_asistencia` en el servidor.
 - Las reglas que dependen de la hora (anticipación, 180 días, vigencia del QR) solo se validan en la app.
 - Las cuentas de Google entran como alumno sin boleta; falta una pantalla para completarla.
-- Cualquiera puede registrarse como profesor; se puede exigir correo `@ipn.mx`.
+- ~~Cualquiera puede registrarse como profesor~~ Resuelto (migración 2, 9/12/2026): profesor solo con correo `@ipn.mx` (o autorizado por un administrador en `app_metadata`), el perfil se crea al confirmar el correo y nadie puede darse de alta como profesor insertando su propio perfil por la API. Probado en la nube.
+- La boleta no se verifica contra el SAES: quien se registre con la boleta de otra persona vería sus renglones de las listas de grupo (nombre y grupo).
 
 ## 6. Pendientes recomendados (en orden)
 
 1. ~~Crear el proyecto Supabase~~ (hecho el 9/12/2026: esquema, SMTP de Gmail y datos demo). Falta probar Realtime con dos dispositivos y Google (RF-02).
 2. Probar en dispositivo: permisos de cámara y notificaciones, foto de perfil, QR de asistencia, recordatorios.
 3. Medir RNF-01, RNF-02 y RNF-11 con DevTools y anotar resultados para la defensa.
-4. RF-09 (listas por CSV/PDF), `.xlsx` en RF-13 y subida de fotos a Supabase Storage.
+4. ~~RF-09 y `.xlsx` en RF-13~~ (hecho el 10/12/2026). Falta subir las fotos de perfil a Supabase Storage.
 5. Diagramas UML para la rúbrica: hay borradores en `docs/ARQUITECTURA.md` (capas, secuencia de cita y ER).
 6. Firmar el APK de release con una llave propia (hoy usa la de debug).

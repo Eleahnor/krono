@@ -38,11 +38,11 @@ atajo con las cuentas):
 | Luis (ISC, integrante de TT) | `2023630002` | Cita aceptada, equipo TT |
 | Sofía (ISC) | `2024630003` | Responder una reagenda del profesor |
 | Valeria (LCD) | `2023630004` | Otra carrera, TT2 |
-| Camila (movilidad) | `DAE63A0042` | Boleta de movilidad (RN-02) |
-| Prof. Ramírez | `10001` | Responder solicitudes, franjas, convocar grupo, QR de asistencia |
+| Camila (movilidad) | `DAE63A0042` | Boleta de movilidad (RN-02); aparece en la lista de 3AM1 y Horario le sugiere agregarlo (RF-09) |
+| Prof. Ramírez | `10001` | Responder solicitudes, franjas, convocar grupo, QR de asistencia, listas de 1CM1 y 3AM1 (Horario › ⋮ › Listas de grupo) |
 | Profa. Ortega (tutora, seguimiento TT) | `10004` | Cuotas de TT, tutorados |
 | Laura Campos (directora externa) | `laura.campos@empresa.mx` | Rol externo |
-| Coordinación CATT | `20001` | Alta e importación CSV de TT |
+| Coordinación CATT | `20001` | Alta e importación de TT desde Excel (.xlsx) o CSV |
 | Moderación de espacios | `20002` | Corregir salones y coordenadas del croquis |
 
 ### Con backend (Supabase)
@@ -57,6 +57,13 @@ flutter run --dart-define-from-file=env.json
 En la nube se entra con la misma boleta o número de empleado y la contraseña
 `escomeet123`. Los correos de las cuentas demo son `@example.com`
 (por ejemplo, la directora externa entra con `laura.campos@example.com`).
+
+**Registro en la nube:** toda cuenta nueva debe confirmar su correo antes de
+entrar (el perfil se crea al confirmar) y solo un correo `@ipn.mx` puede
+registrarse como profesor. CATT, moderación y director externo los asigna un
+administrador ([`supabase/README.md`](supabase/README.md), sección 5). En modo
+demostración no hay servidor de correo, así que las cuentas nuevas quedan
+activas al instante, pero la regla de `@ipn.mx` también se aplica.
 
 Para configurar un proyecto nuevo:
 
@@ -76,6 +83,9 @@ en `flutter_secure_storage`.
   `2010` = Edificio 2, planta baja (0), salón 10. Los laboratorios se capturan como `Lab N`.
 - **Clases:** bloques de 90 min de 07:00 a 21:30, con descansos 10:00–10:30 y 18:00–18:30.
 - **Citas:** huecos de 30 min dentro de las franjas del profesor, con su anticipación mínima y hasta 180 días.
+- **Listas de grupo (RF-09):** PDF con texto, `.xlsx` o `.csv` con columnas `boleta` y `nombre`
+  (o apellidos y `nombre(s)`); `grupo`/`secuencia` es opcional.
+- **Horario por QR (RF-08):** Horario › ⋮ › Compartir por QR; el compañero lo lee en Horario › ⋮ › Importar de un QR.
 
 ## Estructura
 
@@ -83,10 +93,11 @@ en `flutter_secure_storage`.
 lib/
   core/        config (Env), errores, tema único, validadores, widgets comunes
   domain/      modelos, reglas de negocio puras (ReglasCita, ReglasTT), contratos de repositorios
-  data/        SQLite (LocalStore), Supabase (RemoteDataSource), repositorios, sincronización, datos demo, providers (DI)
+  data/        SQLite (LocalStore), Supabase (RemoteDataSource), repositorios, sincronización,
+               lectores de PDF/Excel/CSV, datos demo, providers (DI)
   services/    recordatorios con notificaciones locales
   features/    auth, shell, inicio, citas, horario, disponibilidad, profesores, perfil,
-               tt, croquis, moderacion, comunidad, notificaciones (views + viewmodels)
-supabase/      schema.sql con tablas, RLS y funciones
+               tt, listas, croquis, moderacion, comunidad, notificaciones (views + viewmodels)
+supabase/      migraciones (tablas, RLS, funciones) y schema.sql con su unión
 test/          pruebas de reglas, validadores, datos demo, flujo MVVM y widget
 ```
