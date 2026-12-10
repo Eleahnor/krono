@@ -80,15 +80,24 @@ class SyncService {
     }
   }
 
+  /// Una tabla que falla (p. ej. aún no existe en el servidor) no impide
+  /// descargar las demás (RNF-10).
   Future<void> _descargar(List<String> tablas) async {
-    for (final tabla in tablas) {
-      final filas = await _remote.obtener(tabla);
-      await _local.reemplazarDesdeServidor(
-        tabla,
-        {for (final f in filas) f['id'] as String: f},
-      );
+    try {
+      for (final tabla in tablas) {
+        try {
+          final filas = await _remote.obtener(tabla);
+          await _local.reemplazarDesdeServidor(
+            tabla,
+            {for (final f in filas) f['id'] as String: f},
+          );
+        } on AppException catch (e) {
+          debugPrint('No se descargó $tabla: $e');
+        }
+      }
+    } finally {
+      _alCambiar();
     }
-    _alCambiar();
   }
 
   /// RNF-11: liberar suscripciones al cerrar sesión.

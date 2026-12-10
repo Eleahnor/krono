@@ -51,6 +51,16 @@ class RecordatorioService implements Recordatorios {
   AlDispararRecordatorio? alDisparar;
   bool _permisoSolicitado = false;
 
+  /// Las sincronizaciones llegan seguidas (cada cambio de datos); se ejecutan
+  /// una tras otra para no modificar `_programados` mientras se recorre.
+  Future<void> _cola = Future.value();
+
+  Future<void> _enCola(Future<void> Function() tarea) {
+    final r = _cola.then((_) => tarea());
+    _cola = r.catchError((_) {});
+    return r;
+  }
+
   Future<void> init() async {
     tz_data.initializeTimeZones();
     final zona = await FlutterTimezone.getLocalTimezone();
@@ -67,8 +77,11 @@ class RecordatorioService implements Recordatorios {
     required String usuarioId,
     required List<Cita> citas,
     required List<AlertaPersonalizada> alertas,
-  }) async {
-    await cancelarTodo();
+  }) =>
+      _enCola(() => _sincronizar(usuarioId, citas, alertas));
+
+  Future<void> _sincronizar(String usuarioId, List<Cita> citas, List<AlertaPersonalizada> alertas) async {
+    await _cancelarTodo();
     final ahora = DateTime.now();
     for (final cita in citas) {
       if (cita.estado != EstadoCita.aceptada || !cita.esParticipante(usuarioId)) continue;
@@ -114,15 +127,18 @@ class RecordatorioService implements Recordatorios {
   }
 
   @override
-  Future<void> cancelarTodo() async {
+  Future<void> cancelarTodo() => _enCola(_cancelarTodo);
+
+  Future<void> _cancelarTodo() async {
     for (final t in _temporizadores.values) {
       t.cancel();
     }
     _temporizadores.clear();
-    for (final id in _programados) {
+    final ids = [..._programados];
+    _programados.clear();
+    for (final id in ids) {
       await _plugin.cancel(id: id);
     }
-    _programados.clear();
   }
 
   Future<void> _solicitarPermiso() async {

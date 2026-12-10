@@ -43,6 +43,7 @@ class EquiposView extends ConsumerWidget {
       appBar: AppBar(title: const Text('Equipos de clase')),
       floatingActionButton: valor.hasValue
           ? FloatingActionButton.extended(
+              heroTag: null, // varias pestañas del shell tienen FAB a la vez
               onPressed: () => _nuevoEquipo(context),
               icon: const Icon(Icons.group_add_outlined),
               label: const Text('Nuevo equipo'),

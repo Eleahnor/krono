@@ -85,6 +85,7 @@ class _TTListViewState extends ConsumerState<TTListView> {
       ),
       floatingActionButton: puedeCrear
           ? FloatingActionButton.extended(
+              heroTag: null, // varias pestañas del shell tienen FAB a la vez
               tooltip: 'Registrar un Trabajo Terminal',
               onPressed: () => _abrir(const TTFormView()),
               icon: const Icon(Icons.add),

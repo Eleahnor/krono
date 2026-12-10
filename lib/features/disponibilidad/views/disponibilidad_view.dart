@@ -24,6 +24,7 @@ class DisponibilidadView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Disponibilidad')),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null, // varias pestañas del shell tienen FAB a la vez
         onPressed: () => _editar(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Nueva franja'),
