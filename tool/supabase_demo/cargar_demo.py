@@ -22,7 +22,7 @@ CORREOS = {'A1': 'ana.garcia', 'A2': 'luis.perez', 'A3': 'sofia.ruiz', 'A4': 'va
 REF_UNO = {'profesor_id', 'creado_por', 'alumno_id', 'de_id', 'para_id', 'lider_id', 'seguimiento_id',
            'responsable_id', 'solicitante_id', 'propuesta_de_id', 'tutor_id', 'usuario_id'}
 REF_LISTA = {'integrante_ids', 'alumno_ids', 'director_ids', 'sinodal_ids', 'asistentes'}
-ORDEN = ['materias', 'edificios', 'grupos', 'clases', 'inscripciones', 'franjas',
+ORDEN = ['materias', 'edificios', 'grupos', 'clases', 'inscripciones', 'listas_grupo', 'franjas',
          'trabajos_terminales', 'amistades', 'equipos', 'citas']
 
 
@@ -69,6 +69,10 @@ def main():
                                       'semestre': p['semestre']}.items() if v is not None}
             cuerpo = {'id': p['id'], 'email': p['correo'], 'password': 'escomeet123', 'email_confirm': True,
                       'user_metadata': meta}
+            # Los correos demo no son @ipn.mx: el rol de profesor lo autoriza el
+            # administrador en app_metadata, que el usuario no puede modificar.
+            if rol_alta == 'profesor':
+                cuerpo['app_metadata'] = {'escomeet_rol': 'profesor'}
             req = urllib.request.Request(url + '/auth/v1/admin/users', data=json.dumps(cuerpo).encode(),
                                          method='POST', headers={'apikey': clave, 'Authorization': 'Bearer ' + clave,
                                                                  'Content-Type': 'application/json'})

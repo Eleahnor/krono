@@ -17,6 +17,7 @@ void main() {
       'grupos': [for (final g in SeedData.grupos) g.toJson()],
       'clases': [for (final c in SeedData.clases) c.toJson()],
       'inscripciones': [for (final i in SeedData.inscripciones) i.toJson()],
+      'listas_grupo': [for (final a in SeedData.listas) a.toJson()],
       'franjas': [for (final f in SeedData.franjas) f.toJson()],
       'trabajos_terminales': [for (final t in SeedData.trabajosTerminales) t.toJson()],
       'amistades': [for (final a in SeedData.amistades) a.toJson()],
