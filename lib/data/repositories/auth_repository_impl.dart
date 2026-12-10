@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/env.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/utils/validadores.dart';
 import '../../domain/models/usuario.dart';
 import '../../domain/repositories/repositorios.dart';
 import '../local/local_store.dart';
@@ -13,7 +14,25 @@ import 'repositorios_impl.dart';
 
 /// Aviso (no error) cuando el registro requiere confirmar el correo.
 class ConfirmacionPendiente extends AppException {
-  const ConfirmacionPendiente(super.mensaje);
+  final String correo;
+  const ConfirmacionPendiente(super.mensaje, {this.correo = ''});
+}
+
+/// La cuenta existe pero su correo aún no está confirmado: no puede entrar.
+class CorreoSinConfirmar extends AppException {
+  final String correo;
+  const CorreoSinConfirmar(this.correo)
+      : super('Confirma tu correo para entrar. Abre el enlace que te enviamos '
+            '(revisa también la carpeta de spam).');
+}
+
+/// Reglas de alta comunes a ambos modos (el servidor las vuelve a aplicar).
+void _validarAlta(DatosRegistro d) {
+  if (d.rol != Rol.alumno && d.rol != Rol.profesor) {
+    throw const AppException('Solo puedes registrarte como alumno o profesor.');
+  }
+  final error = Validadores.correoRegistro(d.correo, esProfesor: d.rol == Rol.profesor);
+  if (error != null) throw AppException(error);
 }
 
 /// Autenticación del **modo demostración** (sin backend).
@@ -74,8 +93,11 @@ class LocalAuthRepository implements AuthRepository {
     return usuario;
   }
 
+  /// En modo demostración no hay servidor de correo: la cuenta queda activa
+  /// al instante (solo vive en este dispositivo).
   @override
   Future<Usuario> registrar(DatosRegistro d) async {
+    _validarAlta(d);
     final usuarios = await _usuarios();
     if (_buscar(usuarios, d.identificador) != null) {
       throw const AppException('Ya existe una cuenta con esa boleta o número de empleado.');
@@ -83,7 +105,7 @@ class LocalAuthRepository implements AuthRepository {
     if (_buscar(usuarios, d.correo) != null) {
       throw const AppException('Ese correo ya está registrado.');
     }
-    final esInstitucional = d.correo.toLowerCase().endsWith('ipn.mx');
+    final esInstitucional = Validadores.esCorreoInstitucional(d.correo);
     final usuario = Usuario(
       id: 'U${DateTime.now().microsecondsSinceEpoch}',
       nombre: d.nombre.trim(),
@@ -106,6 +128,9 @@ class LocalAuthRepository implements AuthRepository {
   Future<void> recuperarPassword(String correo) async {
     // En modo demostración no se envían correos; la UI lo indica.
   }
+
+  @override
+  Future<void> reenviarConfirmacion(String correo) async {}
 
   @override
   Future<void> cerrarSesion() => _secure.borrar(claveToken);
@@ -167,23 +192,33 @@ class SupabaseAuthRepository implements AuthRepository {
               params: {'p_identificador': correo.toUpperCase()},
             ) ??
             '';
-        if (correo.isEmpty) throw const AppException('Usuario o contraseña incorrectos.');
+        // Las cuentas sin confirmar todavía no tienen perfil (ver migración 2).
+        if (correo.isEmpty) {
+          throw const AppException(
+            'Usuario o contraseña incorrectos. Si acabas de registrarte, confirma tu '
+            'correo y entra con él la primera vez.',
+          );
+        }
       }
       final res = await _client.auth.signInWithPassword(email: correo, password: password);
       final perfil = await _perfil(res.user!.id);
       if (perfil == null) throw const AppException('Tu perfil aún no está disponible.');
       return perfil;
     } on AuthException catch (e) {
-      throw AppException(
-        e.code == 'invalid_credentials' ? 'Usuario o contraseña incorrectos.' : e.message,
-      );
+      throw switch (e.code) {
+        'email_not_confirmed' => CorreoSinConfirmar(identificador.contains('@') ? identificador.trim() : ''),
+        'invalid_credentials' => const AppException('Usuario o contraseña incorrectos.'),
+        _ => AppException(e.message),
+      };
     }
   }
 
   @override
   Future<Usuario> registrar(DatosRegistro d) async {
+    _validarAlta(d);
     try {
-      // Un trigger en la base crea la fila de `perfiles` con estos metadatos.
+      // Un trigger en la base crea la fila de `perfiles` con estos metadatos
+      // cuando el correo queda confirmado.
       final res = await _client.auth.signUp(
         email: d.correo.trim(),
         password: d.password,
@@ -199,13 +234,32 @@ class SupabaseAuthRepository implements AuthRepository {
         },
       );
       if (res.session == null || res.user == null) {
-        throw const ConfirmacionPendiente(
-          'Te enviamos un correo para confirmar tu cuenta. Después inicia sesión.',
+        throw ConfirmacionPendiente(
+          'Te enviamos un enlace a ${d.correo.trim()} para confirmar tu cuenta. '
+          'Ábrelo y después inicia sesión.',
+          correo: d.correo.trim(),
         );
       }
       final perfil = await _perfil(res.user!.id);
       if (perfil == null) throw const AppException('No se pudo crear tu perfil.');
       return perfil;
+    } on AuthException catch (e) {
+      // GoTrue oculta el mensaje de los triggers ("Database error saving new
+      // user"): boleta repetida o profesor sin correo @ipn.mx.
+      if ((e.statusCode ?? '').startsWith('5') || e.message.contains('Database error')) {
+        throw const AppException(
+          'No se pudo crear la cuenta. Revisa que tu boleta o número de empleado no '
+          'esté registrado y, si eres profesor, que uses tu correo @ipn.mx.',
+        );
+      }
+      throw AppException(e.message);
+    }
+  }
+
+  @override
+  Future<void> reenviarConfirmacion(String correo) async {
+    try {
+      await _client.auth.resend(type: OtpType.signup, email: correo.trim(), emailRedirectTo: Env.redirectUrl);
     } on AuthException catch (e) {
       throw AppException(e.message);
     }

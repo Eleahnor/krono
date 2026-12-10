@@ -67,6 +67,9 @@ abstract class AuthRepository {
 
   Future<void> recuperarPassword(String correo);
 
+  /// Vuelve a enviar el enlace para confirmar el correo de una cuenta nueva.
+  Future<void> reenviarConfirmacion(String correo);
+
   Future<void> cerrarSesion();
 
   /// Inicio con Google (RF-02). Solo disponible con backend configurado.

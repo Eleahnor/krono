@@ -45,6 +45,8 @@ class SesionViewModel extends AsyncNotifier<Usuario?> {
 
   Future<void> recuperarPassword(String correo) => _repo.recuperarPassword(correo);
 
+  Future<void> reenviarConfirmacion(String correo) => _repo.reenviarConfirmacion(correo);
+
   Future<void> iniciarConGoogle() => _repo.iniciarConGoogle();
 
   Future<void> cerrarSesion() async {

@@ -6,7 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validadores.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../data/providers.dart';
+import '../../../data/repositories/auth_repository_impl.dart';
 import '../viewmodels/sesion_viewmodel.dart';
+import 'confirmar_correo.dart';
 import 'recuperar_view.dart';
 import 'registro_view.dart';
 
@@ -49,6 +51,8 @@ class _LoginViewState extends ConsumerState<LoginView> {
     setState(() => _cargando = true);
     try {
       await ref.read(sesionProvider.notifier).iniciarSesion(_identificador.text.trim(), _password.text);
+    } on CorreoSinConfirmar catch (e) {
+      if (mounted) await mostrarConfirmarCorreo(context, ref, correo: e.correo, mensaje: e.mensaje);
     } catch (e) {
       if (mounted) Avisos.error(context, e);
     } finally {

@@ -80,6 +80,22 @@ class Validadores {
     return null;
   }
 
+  /// Correo con el que una cuenta puede ser de profesor: solo el dominio
+  /// exacto @ipn.mx (no @alumno.ipn.mx). El servidor aplica la misma regla.
+  static bool esCorreoProfesor(String correo) =>
+      RegExp(r'^[^@\s]+@ipn\.mx$').hasMatch(correo.trim().toLowerCase());
+
+  /// Correo de registro (RN-04): los profesores se registran con su correo
+  /// institucional para que nadie pueda hacerse pasar por docente.
+  static String? correoRegistro(String? valor, {required bool esProfesor}) {
+    final base = correo(valor);
+    if (base != null) return base;
+    if (esProfesor && !esCorreoProfesor(valor!)) {
+      return 'Los profesores se registran con su correo @$dominioProfesor';
+    }
+    return null;
+  }
+
   static bool esCorreoInstitucional(String correo) {
     final c = correo.trim().toLowerCase();
     return c.endsWith('@$dominioAlumno') || c.endsWith('@$dominioProfesor');

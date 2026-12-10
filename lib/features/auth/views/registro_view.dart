@@ -9,6 +9,7 @@ import '../../../data/repositories/auth_repository_impl.dart';
 import '../../../domain/models/usuario.dart';
 import '../../../domain/repositories/repositorios.dart';
 import '../viewmodels/sesion_viewmodel.dart';
+import 'confirmar_correo.dart';
 
 /// Registro con validación en tiempo real de RN-01 a RN-04 (RF-01) y
 /// registro asistido por QR de credencial (RF-03).
@@ -78,8 +79,8 @@ class _RegistroViewState extends ConsumerState<RegistroView> {
       if (mounted) Navigator.popUntil(context, (r) => r.isFirst);
     } on ConfirmacionPendiente catch (e) {
       if (!mounted) return;
-      Avisos.info(context, e.mensaje);
-      Navigator.pop(context);
+      await mostrarConfirmarCorreo(context, ref, correo: e.correo, mensaje: e.mensaje);
+      if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) Avisos.error(context, e);
     } finally {
@@ -145,12 +146,16 @@ class _RegistroViewState extends ConsumerState<RegistroView> {
               controller: _correo,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(
-                labelText: 'Correo',
-                helperText: 'Personal o institucional; el otro lo puedes vincular después',
-                prefixIcon: Icon(Icons.email_outlined),
+              decoration: InputDecoration(
+                labelText: _alumno ? 'Correo' : 'Correo institucional',
+                hintText: _alumno ? null : 'nombre@ipn.mx',
+                helperText: _alumno
+                    ? 'Personal o institucional; te enviaremos un enlace para confirmarlo'
+                    : 'Solo @ipn.mx; te enviaremos un enlace para confirmarlo',
+                helperMaxLines: 2,
+                prefixIcon: const Icon(Icons.email_outlined),
               ),
-              validator: Validadores.correo,
+              validator: (v) => Validadores.correoRegistro(v, esProfesor: !_alumno),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<Turno>(
