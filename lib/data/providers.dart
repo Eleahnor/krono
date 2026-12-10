@@ -85,6 +85,7 @@ final equipoRepoProvider = _repo<Equipo>(Coleccion.equipos);
 final ttRepoProvider = _repo<TrabajoTerminal>(Coleccion.trabajosTerminales);
 final edificioRepoProvider = _repo<Edificio>(Coleccion.edificios);
 final alertaRepoProvider = _repo<AlertaPersonalizada>(Coleccion.alertas);
+final listaGrupoRepoProvider = _repo<AlumnoLista>(Coleccion.listasGrupo);
 
 final citaRepositoryProvider = Provider<CitaRepository>(
   (ref) => CitaRepositoryImpl(ref.watch(localStoreProvider), ref.watch(remoteProvider)),
@@ -117,6 +118,7 @@ final catalogoProvider = FutureProvider<Catalogo>((ref) async {
     ref.read(edificioRepoProvider).todos(),
     ref.read(amistadRepoProvider).todos(),
     ref.read(equipoRepoProvider).todos(),
+    ref.read(listaGrupoRepoProvider).todos(),
   ]);
   return Catalogo(
     usuarios: r[0].cast<Usuario>(),
@@ -129,5 +131,6 @@ final catalogoProvider = FutureProvider<Catalogo>((ref) async {
     edificios: r[7].cast<Edificio>(),
     amistades: r[8].cast<Amistad>(),
     equipos: r[9].cast<Equipo>(),
+    listas: r[10].cast<AlumnoLista>(),
   );
 });

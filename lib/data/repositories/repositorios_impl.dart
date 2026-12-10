@@ -27,6 +27,7 @@ class Tablas {
   static const trabajosTerminales = 'trabajos_terminales';
   static const edificios = 'edificios';
   static const alertas = 'alertas';
+  static const listasGrupo = 'listas_grupo';
 
   static const todas = [
     perfiles,
@@ -42,6 +43,7 @@ class Tablas {
     trabajosTerminales,
     edificios,
     alertas,
+    listasGrupo,
   ];
 }
 
@@ -83,6 +85,8 @@ class Coleccion<T> {
       Tablas.edificios, Edificio.fromJson, (e) => e.toJson(), (e) => e.id);
   static final alertas = Coleccion<AlertaPersonalizada>(Tablas.alertas,
       AlertaPersonalizada.fromJson, (a) => a.toJson(), (a) => a.id);
+  static final listasGrupo = Coleccion<AlumnoLista>(Tablas.listasGrupo,
+      AlumnoLista.fromJson, (a) => a.toJson(), (a) => a.id);
 }
 
 /// Repositorio offline-first (RF-22).

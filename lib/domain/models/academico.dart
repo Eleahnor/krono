@@ -168,6 +168,59 @@ class Inscripcion {
       );
 }
 
+/// Alumno en la lista de un grupo que sube o captura el profesor (RF-09).
+///
+/// Es independiente de [Inscripcion]: el alumno puede no tener cuenta aún.
+/// Cuando se registra con esa boleta, la app lo reconoce como alumno de clase
+/// del profesor (RF-18) y le sugiere agregar el grupo a su horario.
+class AlumnoLista {
+  final String id;
+  final String grupoId;
+  final String boleta;
+  final String nombre;
+  final String? creadoPor;
+
+  const AlumnoLista({
+    required this.id,
+    required this.grupoId,
+    required this.boleta,
+    required this.nombre,
+    this.creadoPor,
+  });
+
+  factory AlumnoLista.de({
+    required String grupoId,
+    required String boleta,
+    required String nombre,
+    String? creadoPor,
+  }) {
+    final b = boleta.trim().toUpperCase();
+    return AlumnoLista(
+      id: '${grupoId}_$b',
+      grupoId: grupoId,
+      boleta: b,
+      nombre: nombre.trim(),
+      creadoPor: creadoPor,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'grupo_id': grupoId,
+        'boleta': boleta,
+        'nombre': nombre,
+        'creado_por': creadoPor,
+      };
+
+  factory AlumnoLista.fromJson(Map<String, dynamic> j) => AlumnoLista(
+        id: j['id'] as String,
+        grupoId: j['grupo_id'] as String,
+        boleta: j['boleta'] as String,
+        nombre: j['nombre'] as String,
+        creadoPor: j['creado_por'] as String?,
+      );
+}
+
 /// Franja de disponibilidad del profesor (RF-16).
 class Franja {
   final String id;

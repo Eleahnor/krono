@@ -59,12 +59,14 @@ class _CitasViewState extends ConsumerState<CitasView> {
       ),
       floatingActionButton: yo.atiendeCitas
           ? FloatingActionButton.extended(
+              heroTag: null, // varias pestañas del shell tienen FAB a la vez
               onPressed: () => _convocar(context, yo),
               icon: const Icon(Icons.groups),
               label: const Text('Convocar grupo'),
             )
           : yo.esAlumno
               ? FloatingActionButton.extended(
+                  heroTag: null, // varias pestañas del shell tienen FAB a la vez
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const SolicitarCitaView()),
@@ -256,7 +258,7 @@ class _ConvocarSheetState extends ConsumerState<_ConvocarSheet> {
                         DropdownMenuItem(
                           value: g.id,
                           child: Text('${g.clave} · ${widget.cat.materia(g.materiaId)?.nombre ?? ''} '
-                              '(${widget.cat.alumnosDeGrupo(g.id).length})'),
+                              '(${widget.cat.integrantesDeGrupo(g.id).length})'),
                         ),
                     ],
                     onChanged: (v) => setState(() => _grupoId = v),

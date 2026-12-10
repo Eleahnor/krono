@@ -46,6 +46,10 @@ class Catalogo {
   final List<Amistad> amistades;
   final List<Equipo> equipos;
 
+  /// Listas de grupo (RF-09). El profesor recibe las de sus grupos; el
+  /// alumno, solo los renglones con su boleta (RLS).
+  final List<AlumnoLista> listas;
+
   late final Map<String, Usuario> _usuarios = {for (final u in usuarios) u.id: u};
   late final Map<String, Materia> _materias = {for (final m in materias) m.id: m};
   late final Map<String, Grupo> _grupos = {for (final g in grupos) g.id: g};
@@ -61,6 +65,7 @@ class Catalogo {
     this.edificios = const [],
     this.amistades = const [],
     this.equipos = const [],
+    this.listas = const [],
   });
 
   Usuario? usuario(String? id) => id == null ? null : _usuarios[id];
@@ -111,8 +116,37 @@ class Catalogo {
   List<Grupo> gruposDeUsuario(Usuario u) =>
       u.esAlumno ? gruposDeAlumno(u.id) : gruposDeProfesor(u.id);
 
+  /// Alumnos que tienen el grupo en su horario.
   List<String> alumnosDeGrupo(String grupoId) =>
       inscripciones.where((i) => i.grupoId == grupoId).map((i) => i.alumnoId).toList();
+
+  /// Alumnos con cuenta del grupo: inscritos o en la lista del profesor
+  /// (para convocatorias y asesorías grupales).
+  List<String> integrantesDeGrupo(String grupoId) => {
+        ...alumnosDeGrupo(grupoId),
+        for (final a in listaDeGrupo(grupoId))
+          if (alumnoPorBoleta(a.boleta) case final u?) u.id,
+      }.toList();
+
+  // ------------------------------------------------------- listas (RF-09)
+  List<AlumnoLista> listaDeGrupo(String grupoId) =>
+      listas.where((a) => a.grupoId == grupoId).toList()..sort((a, b) => a.nombre.compareTo(b.nombre));
+
+  /// Grupos en cuya lista aparece la boleta del alumno.
+  List<Grupo> gruposPorLista(Usuario alumno) {
+    final boleta = alumno.identificador.toUpperCase();
+    if (!alumno.esAlumno || boleta.isEmpty) return const [];
+    return {
+      for (final a in listas)
+        if (a.boleta == boleta) ?grupo(a.grupoId),
+    }.toList();
+  }
+
+  /// Grupos de la lista del alumno que todavía no están en su horario.
+  List<Grupo> gruposSugeridosPorLista(Usuario alumno) {
+    final propios = gruposDeAlumno(alumno.id).map((g) => g.id).toSet();
+    return gruposPorLista(alumno).where((g) => !propios.contains(g.id)).toList();
+  }
 
   List<ClaseVista> clasesDe(Usuario u) {
     final resultado = <ClaseVista>[];
@@ -170,7 +204,7 @@ class Catalogo {
   /// Profesores relacionados con un alumno: por horario, TT o tutoría.
   Map<String, Set<VinculoProfesor>> profesoresDeAlumno(Usuario alumno) {
     final mapa = <String, Set<VinculoProfesor>>{};
-    for (final g in gruposDeAlumno(alumno.id)) {
+    for (final g in {...gruposDeAlumno(alumno.id), ...gruposPorLista(alumno)}) {
       if (g.profesorId != null) {
         mapa.putIfAbsent(g.profesorId!, () => {}).add(VinculoProfesor.clase);
       }
@@ -199,9 +233,15 @@ class Catalogo {
           },
       };
 
-  /// Grupos que el alumno comparte con el profesor (contexto "clase").
-  List<Grupo> gruposEnComun(String alumnoId, String profesorId) =>
-      gruposDeAlumno(alumnoId).where((g) => g.profesorId == profesorId).toList();
+  /// Grupos que el alumno comparte con el profesor (contexto "clase"): por
+  /// su horario o porque aparece en la lista del grupo (RF-09).
+  List<Grupo> gruposEnComun(String alumnoId, String profesorId) {
+    final alumno = usuario(alumnoId);
+    return {
+      ...gruposDeAlumno(alumnoId),
+      if (alumno != null) ...gruposPorLista(alumno),
+    }.where((g) => g.profesorId == profesorId).toList();
+  }
 
   // ------------------------------------------------------------- comunidad
   List<String> amigosDe(String id) => amistades

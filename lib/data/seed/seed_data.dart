@@ -13,7 +13,7 @@ import '../repositories/repositorios_impl.dart';
 class SeedData {
   const SeedData._();
 
-  static const version = 'seed_v3';
+  static const version = 'seed_v4';
 
   /// Carga los datos iniciales la primera vez (o al cambiar de versión).
   static Future<void> cargarSiHaceFalta(LocalStore local, {DateTime? ahora}) async {
@@ -33,6 +33,7 @@ class SeedData {
     await poner(Coleccion.amistades, amistades);
     await poner(Coleccion.equipos, equipos);
     await poner(Coleccion.edificios, edificios);
+    await poner(Coleccion.listasGrupo, listas);
     await poner(Coleccion.citas, citas(ref));
     await local.guardarMeta('seed', version);
   }
@@ -271,6 +272,24 @@ class SeedData {
   static final inscripciones = <Inscripcion>[
     for (final e in _inscritos.entries)
       for (final g in e.value) Inscripcion.de(e.key, g),
+  ];
+
+  // ------------------------------------------------------- listas (RF-09)
+  /// Listas que subió el profesor Ramírez (P1). Ana y Sofía ya tienen 1CM1 en
+  /// su horario; Camila aparece en 3AM1 sin tenerlo y la app se lo sugiere.
+  /// Los demás alumnos aún no tienen cuenta.
+  static final listas = <AlumnoLista>[
+    for (final (grupo, boleta, nombre) in const [
+      ('G1', '2023630001', 'Ana García'),
+      ('G1', '2024630003', 'Sofía Ruiz'),
+      ('G1', '2024630101', 'Mariana López Díaz'),
+      ('G1', '2024630102', 'Jorge Castillo Reyes'),
+      ('G1', '2024630103', 'Fernanda Ortiz Luna'),
+      ('G13', '2023630004', 'Valeria Mendoza'),
+      ('G13', 'DAE63A0042', 'Camila Flores'),
+      ('G13', '2022630110', 'Ricardo Navarro Gil'),
+    ])
+      AlumnoLista.de(grupoId: grupo, boleta: boleta, nombre: nombre, creadoPor: 'P1'),
   ];
 
   // ---------------------------------------------------------------- franjas

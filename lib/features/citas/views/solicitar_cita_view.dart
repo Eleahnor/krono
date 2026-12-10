@@ -111,7 +111,7 @@ class _SolicitarCitaViewState extends ConsumerState<SolicitarCitaView> {
         final eq = cat.equipos.where((e) => e.id == _equipoId).firstOrNull;
         return (alumnos: eq?.integranteIds ?? [yo.id], tt: null, equipo: eq?.id, grupo: grupo);
       case _Asistentes.grupo:
-        return (alumnos: grupo == null ? [yo.id] : cat.alumnosDeGrupo(grupo), tt: null, equipo: null, grupo: grupo);
+        return (alumnos: grupo == null ? [yo.id] : cat.integrantesDeGrupo(grupo), tt: null, equipo: null, grupo: grupo);
       case _Asistentes.solo:
         return (alumnos: [yo.id], tt: null, equipo: null, grupo: grupo);
     }

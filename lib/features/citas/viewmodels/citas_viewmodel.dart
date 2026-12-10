@@ -220,7 +220,8 @@ class CitasViewModel extends AsyncNotifier<List<Cita>> {
   }) async {
     final yo = _yo;
     final cat = await ref.read(catalogoProvider.future);
-    final alumnos = cat.alumnosDeGrupo(grupoId);
+    // Inscritos por su horario o en la lista del profesor con cuenta (RF-09).
+    final alumnos = cat.integrantesDeGrupo(grupoId);
     if (alumnos.isEmpty) throw const AppException('El grupo no tiene alumnos registrados.');
     _reglas.validarHorario(
       profesor: yo,
