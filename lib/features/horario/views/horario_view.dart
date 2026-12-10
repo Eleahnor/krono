@@ -10,11 +10,14 @@ import '../../../domain/models/catalogo.dart';
 import '../../auth/viewmodels/sesion_viewmodel.dart';
 import '../../croquis/views/croquis_view.dart';
 import '../../disponibilidad/views/disponibilidad_view.dart';
+import '../../listas/views/listas_view.dart';
 import '../viewmodels/horario_viewmodel.dart';
 import '../widgets/horario_semanal.dart';
 import 'clase_form_view.dart';
+import 'horario_qr_view.dart';
 
-/// Horario semanal del usuario con CRUD de clases (RF-07, RF-27).
+/// Horario semanal del usuario con CRUD de clases (RF-07, RF-27), QR para
+/// compartirlo (RF-08) y listas de grupo del profesor (RF-09).
 class HorarioView extends ConsumerWidget {
   const HorarioView({super.key});
 
@@ -22,6 +25,8 @@ class HorarioView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final yo = ref.watch(usuarioActualProvider);
     final clases = ref.watch(misClasesProvider);
+    final sugeridos = yo.esAlumno ? ref.watch(gruposSugeridosProvider).value ?? const [] : const <ClaseSugerida>[];
+    void abrir(Widget vista) => Navigator.push(context, MaterialPageRoute(builder: (_) => vista));
     return Scaffold(
       appBar: AppBar(
         title: const Text('Horario'),
@@ -36,18 +41,46 @@ class HorarioView extends ConsumerWidget {
               ),
             ),
           const SelectorVistaHorario(),
+          PopupMenuButton<void>(
+            tooltip: 'Más opciones',
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: () => abrir(const CompartirHorarioView()),
+                child: const ListTile(leading: Icon(Icons.qr_code_2), title: Text('Compartir por QR')),
+              ),
+              if (yo.esAlumno)
+                PopupMenuItem(
+                  onTap: () => importarHorarioDesdeQr(context),
+                  child: const ListTile(leading: Icon(Icons.qr_code_scanner), title: Text('Importar de un QR')),
+                ),
+              if (yo.atiendeCitas)
+                PopupMenuItem(
+                  onTap: () => abrir(const ListasView()),
+                  child: const ListTile(leading: Icon(Icons.groups_outlined), title: Text('Listas de grupo')),
+                ),
+            ],
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null, // varias pestañas del shell tienen FAB a la vez
         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClaseFormView())),
         icon: const Icon(Icons.add),
         label: const Text('Agregar clase'),
       ),
-      body: AsyncVista(
+      body: Column(children: [
+        for (final s in sugeridos) _SugerenciaLista(sugerencia: s),
+        Expanded(child: _horario(context, ref, clases, yo.esAlumno)),
+      ]),
+    );
+  }
+
+  Widget _horario(BuildContext context, WidgetRef ref, AsyncValue<List<ClaseVista>> clases, bool esAlumno) =>
+      AsyncVista(
         valor: clases,
         datos: (lista) => HorarioSemanal(
           clases: lista,
-          mostrarProfesor: yo.esAlumno,
+          mostrarProfesor: esAlumno,
           onTap: (c) => _detalle(context, ref, c),
           vacio: VistaVacia(
             icono: Icons.event_note_outlined,
@@ -60,9 +93,7 @@ class HorarioView extends ConsumerWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   void _detalle(BuildContext context, WidgetRef ref, ClaseVista c) {
     final yo = ref.read(usuarioActualProvider);
@@ -99,6 +130,20 @@ class HorarioView extends ConsumerWidget {
           ),
           if (c.profesor != null)
             ListTile(leading: const Icon(Icons.person_outline), title: Text(c.profesor!.nombreMostrar)),
+          if (c.grupo.profesorId == yo.id)
+            ListTile(
+              leading: const Icon(Icons.list_alt_outlined),
+              title: const Text('Lista del grupo'),
+              subtitle: const Text('Importar del SAES o capturar alumnos'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => ListaGrupoView(grupo: c.grupo, materia: c.materia)),
+                );
+              },
+            ),
           OverflowBar(alignment: MainAxisAlignment.end, spacing: 8, children: [
             if (puedeEditar)
               TextButton.icon(
@@ -129,6 +174,51 @@ class HorarioView extends ConsumerWidget {
             ),
           ]),
           const SizedBox(height: 8),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Aviso para el alumno que aparece en la lista de un grupo que aún no tiene
+/// en su horario (RF-09).
+class _SugerenciaLista extends ConsumerWidget {
+  final ClaseSugerida sugerencia;
+  const _SugerenciaLista({required this.sugerencia});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final g = sugerencia.grupo;
+    final materia = sugerencia.materia?.nombre ?? 'una materia';
+    final profesor = sugerencia.profesor?.nombreMostrar;
+    return Card(
+      color: context.colors.secondaryContainer,
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.playlist_add_check, color: context.colors.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Apareces en la lista de $materia (${g.clave})'
+                '${profesor == null ? '' : ' de $profesor'}. ¿Lo agregas a tu horario?',
+                style: context.textos.bodyMedium?.copyWith(color: context.colors.onSecondaryContainer),
+              ),
+            ),
+          ]),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: () => Avisos.ejecutar(
+                context,
+                () => ref.read(horarioViewModelProvider).inscribirse(g),
+                exito: '$materia agregada a tu horario',
+              ),
+              child: const Text('Agregar'),
+            ),
+          ),
         ]),
       ),
     );

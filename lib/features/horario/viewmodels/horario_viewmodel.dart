@@ -8,6 +8,7 @@ import '../../../data/providers.dart';
 import '../../../domain/models/academico.dart';
 import '../../../domain/models/catalogo.dart';
 import '../../../domain/models/usuario.dart';
+import '../../../domain/rules/horario_compartido.dart';
 import '../../auth/viewmodels/sesion_viewmodel.dart';
 
 /// Datos del formulario de captura de clase (RF-07).
@@ -42,6 +43,28 @@ final misClasesProvider = FutureProvider<List<ClaseVista>>((ref) async {
   return cat.clasesDe(yo);
 });
 
+/// Grupos en cuya lista aparece el alumno y que aún no tiene en su horario
+/// (RF-09): la vista de Horario se los sugiere.
+final gruposSugeridosProvider = FutureProvider<List<ClaseSugerida>>((ref) async {
+  final cat = await ref.watch(catalogoProvider.future);
+  final yo = ref.watch(usuarioActualProvider);
+  return [
+    for (final g in cat.gruposSugeridosPorLista(yo))
+      (grupo: g, materia: cat.materia(g.materiaId), profesor: cat.usuario(g.profesorId)),
+  ];
+});
+
+typedef ClaseSugerida = ({Grupo grupo, Materia? materia, Usuario? profesor});
+
+/// Estado de cada grupo de un horario compartido en la vista previa (RF-08).
+enum EstadoGrupoCompartido { nuevo, yaLoTienes, choca, otroPeriodo }
+
+typedef RevisionGrupoCompartido = ({
+  GrupoCompartido grupo,
+  EstadoGrupoCompartido estado,
+  String detalle,
+});
+
 final horarioViewModelProvider = Provider<HorarioViewModel>(HorarioViewModel.new);
 
 /// CRUD del horario semanal para alumnos y profesores (RF-07, RF-27).
@@ -51,7 +74,8 @@ class HorarioViewModel {
 
   Usuario get _yo => ref.read(usuarioActualProvider);
   void _refrescar() => ref.read(versionDatosProvider.notifier).incrementar();
-  String _id(String p) => '$p${DateTime.now().microsecondsSinceEpoch}';
+  int _consecutivo = 0;
+  String _id(String p) => '$p${DateTime.now().microsecondsSinceEpoch}${_consecutivo++}';
 
   /// Autocompletado: grupo existente con esa clave + materia (RF-07).
   ({Grupo grupo, List<ClaseHorario> clases, Usuario? profesor})? buscarExistente(
@@ -203,17 +227,165 @@ class HorarioViewModel {
     String? ignorarGrupoId,
     String? ignorarClaseId,
   }) {
+    final c = _choque(
+      [
+        for (final c in cat.clasesDe(yo))
+          if (c.grupo.id != ignorarGrupoId && c.clase.id != ignorarClaseId) _ocupado(c),
+      ],
+      dia,
+      inicio,
+      fin,
+    );
+    if (c != null) throw AppException('Choca con $c.');
+  }
+
+  static _Ocupado _ocupado(ClaseVista c) => (
+        dia: c.clase.diaSemana,
+        inicio: c.clase.horaInicio,
+        fin: c.clase.horaFin,
+        materia: c.materia.nombre,
+      );
+
+  /// Descripción de la clase con la que choca el rango, o null.
+  static String? _choque(List<_Ocupado> ocupados, int dia, String inicio, String fin) {
     final i = Fechas.minutos(inicio);
     final f = Fechas.minutos(fin);
-    for (final c in cat.clasesDe(yo)) {
-      if (c.grupo.id == ignorarGrupoId || c.clase.id == ignorarClaseId) continue;
-      if (c.clase.diaSemana == dia &&
-          Fechas.traslapan(i, f, Fechas.minutos(c.clase.horaInicio), Fechas.minutos(c.clase.horaFin))) {
-        throw AppException('Choca con ${c.materia.nombre} (${c.clase.horaInicio}-${c.clase.horaFin}).');
+    for (final o in ocupados) {
+      if (o.dia == dia && Fechas.traslapan(i, f, Fechas.minutos(o.inicio), Fechas.minutos(o.fin))) {
+        return '${o.materia} (${HorarioAcademico.nombreDia(o.dia)} ${o.inicio}-${o.fin})';
       }
     }
+    return null;
+  }
+
+  // ------------------------------------------------- horario compartido (RF-08)
+  /// Contenido del QR con el horario del usuario actual.
+  Future<String> qrDeMiHorario() async {
+    final cat = await ref.read(catalogoProvider.future);
+    final yo = _yo;
+    final clases = cat.clasesDe(yo);
+    if (clases.isEmpty) throw const AppException('Tu horario está vacío: agrega tus clases primero.');
+    final contenido = HorarioQr.codificar(HorarioQr.desdeClases(yo.nombreMostrar, clases));
+    if (contenido.length > HorarioQr.maxCaracteres) {
+      throw const AppException('Tu horario tiene demasiadas clases para un solo QR.');
+    }
+    return contenido;
+  }
+
+  /// Grupo del catálogo que corresponde al compartido (mismo id, o misma
+  /// clave + materia + periodo si se registró por separado).
+  Grupo? _resolver(Catalogo cat, GrupoCompartido g) {
+    final porId = cat.grupo(g.grupoId);
+    if (porId != null) return porId;
+    final materia = cat.materiaPorNombre(g.materia);
+    return materia == null ? null : cat.buscarGrupo(g.clave, materia.id, g.periodo);
+  }
+
+  /// Vista previa: qué grupos se agregarían, cuáles ya tiene el alumno y
+  /// cuáles chocan con su horario.
+  List<RevisionGrupoCompartido> revisarCompartido(Catalogo cat, HorarioCompartido h) {
+    final yo = _yo;
+    final ocupados = [for (final c in cat.clasesDe(yo)) _ocupado(c)];
+    return [
+      for (final g in h.grupos)
+        () {
+          final existente = _resolver(cat, g);
+          if (existente != null && cat.alumnosDeGrupo(existente.id).contains(yo.id)) {
+            return (grupo: g, estado: EstadoGrupoCompartido.yaLoTienes, detalle: 'Ya está en tu horario');
+          }
+          if (g.periodo.isNotEmpty && g.periodo != HorarioAcademico.periodoActual) {
+            return (grupo: g, estado: EstadoGrupoCompartido.otroPeriodo, detalle: 'Es del periodo ${g.periodo}');
+          }
+          for (final s in g.sesiones) {
+            final choque = _choque(ocupados, s.dia, s.inicio, s.fin);
+            if (choque != null) {
+              return (grupo: g, estado: EstadoGrupoCompartido.choca, detalle: 'Choca con $choque');
+            }
+          }
+          return (
+            grupo: g,
+            estado: EstadoGrupoCompartido.nuevo,
+            detalle: existente != null ? 'Te inscribes al grupo registrado' : 'Se registra el grupo con sus salones',
+          );
+        }(),
+    ];
+  }
+
+  /// Agrega a mi horario los grupos elegidos del horario compartido. Valida
+  /// otra vez choques (también entre los grupos elegidos). Solo alumnos.
+  Future<int> importarCompartido(List<GrupoCompartido> seleccion) async {
+    final yo = _yo;
+    if (!yo.esAlumno) {
+      throw const AppException('Solo los alumnos pueden importar un horario compartido.');
+    }
+    if (seleccion.isEmpty) throw const AppException('Elige al menos una materia.');
+    final cat = await ref.read(catalogoProvider.future);
+    final ocupados = [for (final c in cat.clasesDe(yo)) _ocupado(c)];
+    final materiasNuevas = <String, Materia>{};
+    var agregados = 0;
+
+    for (final g in seleccion) {
+      final errorGrupo = Validadores.grupo(g.clave);
+      if (errorGrupo != null) throw AppException('${g.materia}: $errorGrupo');
+      final existente = _resolver(cat, g);
+      if (existente != null && cat.alumnosDeGrupo(existente.id).contains(yo.id)) continue;
+      final sesiones = existente == null
+          ? g.sesiones
+          : [
+              for (final s in cat.clasesDeGrupo(existente.id))
+                (dia: s.diaSemana, inicio: s.horaInicio, fin: s.horaFin, salon: s.salon, laboratorio: s.esLaboratorio),
+            ];
+      for (final s in sesiones) {
+        _validarRango(s.inicio, s.fin);
+        final choque = _choque(ocupados, s.dia, s.inicio, s.fin);
+        if (choque != null) throw AppException('${g.materia} choca con $choque.');
+      }
+
+      var grupo = existente;
+      if (grupo == null) {
+        final materia = cat.materiaPorNombre(g.materia) ??
+            materiasNuevas.putIfAbsent(
+              g.materia.trim().toLowerCase(),
+              () => Materia(id: _id('M'), nombre: g.materia.trim(), clave: ''),
+            );
+        if (cat.materia(materia.id) == null) await ref.read(materiaRepoProvider).guardar(materia);
+        final profesor = cat.usuario(g.profesorId);
+        grupo = Grupo(
+          id: _id('G'),
+          clave: g.clave,
+          materiaId: materia.id,
+          periodo: g.periodo.isEmpty ? HorarioAcademico.periodoActual : g.periodo,
+          profesorId: profesor != null && profesor.atiendeCitas ? profesor.id : null,
+          carrera: CarreraX.desdeLetra(g.clave[1]),
+          semestre: int.tryParse(g.clave[0]),
+          creadoPor: yo.id,
+        );
+        await ref.read(grupoRepoProvider).guardar(grupo);
+        await ref.read(claseRepoProvider).guardarVarios([
+          for (final s in g.sesiones)
+            ClaseHorario(
+              id: _id('H'),
+              grupoId: grupo.id,
+              diaSemana: s.dia,
+              horaInicio: s.inicio,
+              horaFin: s.fin,
+              salon: s.salon,
+              esLaboratorio: s.laboratorio,
+            ),
+        ]);
+      }
+      await ref.read(inscripcionRepoProvider).guardar(Inscripcion.de(yo.id, grupo.id));
+      ocupados.addAll([
+        for (final s in sesiones) (dia: s.dia, inicio: s.inicio, fin: s.fin, materia: g.materia),
+      ]);
+      agregados++;
+    }
+    _refrescar();
+    return agregados;
   }
 }
+
+typedef _Ocupado = ({int dia, String inicio, String fin, String materia});
 
 /// Moderación de salones (RF-10): cambia el salón de todas las sesiones de
 /// un grupo; el cambio se refleja en el horario de todos.
