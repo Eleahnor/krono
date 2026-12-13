@@ -47,3 +47,32 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 /android/build/
+
+#Nuevo-----
+# Backend Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Private credentials
+secrets/
+service-account*.json
+firebase-adminsdk*.json
+
+# Database backups
+*.dump
+*.backup
+
+# Android signing
+*.jks
+*.keystore
+key.properties
