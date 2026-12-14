@@ -1,37 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'core/theme/app_theme.dart';
-import 'core/theme/theme_controller.dart';
-import 'models/usuario.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/profesor_home_screen.dart';
-import 'services/auth_service.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class KronoApp extends StatelessWidget {
-  const KronoApp({super.key});
+import 'core/theme/app_theme.dart';
+import 'core/widgets/vistas_estado.dart';
+import 'features/auth/viewmodels/sesion_viewmodel.dart';
+import 'features/auth/views/login_view.dart';
+import 'features/shell/home_shell.dart';
+
+/// Raíz de la app: tema único, localización y selección de vista por sesión.
+class EscomeetApp extends ConsumerWidget {
+  const EscomeetApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final themeCtrl = context.watch<ThemeController>();
-    final auth = context.watch<AuthService>();
-
-    Widget home;
-    if (auth.actual == null) {
-      home = const LoginScreen();
-    } else if (auth.actual!.rol == Rol.profesor) {
-      home = const ProfesorHomeScreen();
-    } else {
-      home = const DashboardScreen();
-    }
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sesion = ref.watch(sesionProvider);
     return MaterialApp(
-      title: 'Krono',
+      title: 'ESCOMeet',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: themeCtrl.mode,
-      home: home,
+      themeMode: ref.watch(temaProvider),
+      locale: const Locale('es', 'MX'),
+      supportedLocales: const [Locale('es', 'MX'), Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: switch (sesion) {
+        AsyncValue(:final value?) => HomeShell(key: ValueKey(value.id)),
+        AsyncValue(hasValue: true) || AsyncValue(hasError: true) => const LoginView(),
+        _ => const Scaffold(body: VistaCargando(mensaje: 'Abriendo ESCOMeet')),
+      },
     );
   }
 }

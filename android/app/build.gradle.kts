@@ -5,8 +5,9 @@ plugins {
 }
 
 android {
-    namespace = "com.example.krono"
-    compileSdk = flutter.compileSdkVersion
+    namespace = "mx.ipn.escom.escomeet"
+    // flutter_local_notifications 23 y androidx.core 1.19 exigen compilar con API 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -17,7 +18,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.krono"
+        applicationId = "mx.ipn.escom.escomeet"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
