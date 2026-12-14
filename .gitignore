@@ -51,11 +51,35 @@ app.*.map.json
 # Llaves del backend (RNF-07): nunca subir a Git
 env.json
 
-# Credenciales locales de Supabase (nunca subir)
-supabase/credenciales.local.txt
+
+# Backend Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Variables de entorno y credenciales
+env.json
 .env
 .env.*
 !.env.example
-env.json
+
+# Credenciales locales de Supabase
+supabase/credenciales.local.txt
+
+# Credenciales privadas
+secrets/
+service-account*.json
+firebase-adminsdk*.json
+
+# Respaldos de bases de datos
+*.dump
+*.backup
+
+# Firma de aplicaciones Android
+*.jks
+*.keystore
+key.properties
