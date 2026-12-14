@@ -53,3 +53,9 @@ env.json
 
 # Credenciales locales de Supabase (nunca subir)
 supabase/credenciales.local.txt
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+env.json
