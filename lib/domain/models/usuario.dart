@@ -3,12 +3,12 @@ enum Rol { alumno, profesor, directorExterno, catt, moderador }
 
 extension RolX on Rol {
   String get etiqueta => switch (this) {
-        Rol.alumno => 'Alumno',
-        Rol.profesor => 'Profesor',
-        Rol.directorExterno => 'Director externo',
-        Rol.catt => 'CATT',
-        Rol.moderador => 'Moderador de espacios',
-      };
+    Rol.alumno => 'Alumno',
+    Rol.profesor => 'Profesor',
+    Rol.directorExterno => 'Director externo',
+    Rol.catt => 'CATT',
+    Rol.moderador => 'Moderador de espacios',
+  };
 
   /// Puede recibir solicitudes de cita y registrar disponibilidad.
   bool get atiendeCitas => this == Rol.profesor || this == Rol.directorExterno;
@@ -18,10 +18,10 @@ enum Turno { matutino, vespertino, mixto }
 
 extension TurnoX on Turno {
   String get etiqueta => switch (this) {
-        Turno.matutino => 'Matutino',
-        Turno.vespertino => 'Vespertino',
-        Turno.mixto => 'Mixto',
-      };
+    Turno.matutino => 'Matutino',
+    Turno.vespertino => 'Vespertino',
+    Turno.mixto => 'Mixto',
+  };
 }
 
 enum Genero { masculino, femenino, noEspecificado }
@@ -32,24 +32,24 @@ extension CarreraX on Carrera {
   String get codigo => name.toUpperCase();
 
   String get nombre => switch (this) {
-        Carrera.isc => 'Ingeniería en Sistemas Computacionales',
-        Carrera.lcd => 'Licenciatura en Ciencia de Datos',
-        Carrera.iia => 'Ingeniería en Inteligencia Artificial',
-      };
+    Carrera.isc => 'Ingeniería en Sistemas Computacionales',
+    Carrera.lcd => 'Licenciatura en Ciencia de Datos',
+    Carrera.iia => 'Ingeniería en Inteligencia Artificial',
+  };
 
   /// Letra que identifica la carrera en la clave de grupo (RN-05).
   String get letraGrupo => switch (this) {
-        Carrera.lcd => 'A',
-        Carrera.iia => 'B',
-        Carrera.isc => 'C',
-      };
+    Carrera.lcd => 'A',
+    Carrera.iia => 'B',
+    Carrera.isc => 'C',
+  };
 
   static Carrera? desdeLetra(String letra) => switch (letra.toUpperCase()) {
-        'A' => Carrera.lcd,
-        'B' => Carrera.iia,
-        'C' => Carrera.isc,
-        _ => null,
-      };
+    'A' => Carrera.lcd,
+    'B' => Carrera.iia,
+    'C' => Carrera.isc,
+    _ => null,
+  };
 }
 
 /// Estado visible del profesor para los alumnos (RF-04).
@@ -57,11 +57,11 @@ enum EstadoProfesor { disponible, ocupado, enClase, fuera }
 
 extension EstadoProfesorX on EstadoProfesor {
   String get etiqueta => switch (this) {
-        EstadoProfesor.disponible => 'Disponible',
-        EstadoProfesor.ocupado => 'Ocupado',
-        EstadoProfesor.enClase => 'En clase',
-        EstadoProfesor.fuera => 'Fuera',
-      };
+    EstadoProfesor.disponible => 'Disponible',
+    EstadoProfesor.ocupado => 'Ocupado',
+    EstadoProfesor.enClase => 'En clase',
+    EstadoProfesor.fuera => 'Fuera',
+  };
 }
 
 T _enumPorNombre<T extends Enum>(List<T> valores, Object? nombre, T defecto) {
@@ -95,6 +95,7 @@ class Usuario {
 
   // Datos de alumno.
   final Carrera? carrera;
+  final String? planId;
   final int? semestre;
   final String? tutorId;
 
@@ -119,6 +120,7 @@ class Usuario {
     this.horarioLaboral,
     this.mostrarSituacionLaboral = false,
     this.carrera,
+    this.planId,
     this.semestre,
     this.tutorId,
     this.cubiculo,
@@ -161,6 +163,7 @@ class Usuario {
     Object? horarioLaboral = _sin,
     bool? mostrarSituacionLaboral,
     Object? carrera = _sin,
+    Object? planId = _sin,
     Object? semestre = _sin,
     Object? tutorId = _sin,
     Object? cubiculo = _sin,
@@ -188,6 +191,7 @@ class Usuario {
       mostrarSituacionLaboral:
           mostrarSituacionLaboral ?? this.mostrarSituacionLaboral,
       carrera: identical(carrera, _sin) ? this.carrera : carrera as Carrera?,
+      planId: identical(planId, _sin) ? this.planId : planId as String?,
       semestre: identical(semestre, _sin) ? this.semestre : semestre as int?,
       tutorId: identical(tutorId, _sin) ? this.tutorId : tutorId as String?,
       cubiculo: identical(cubiculo, _sin) ? this.cubiculo : cubiculo as String?,
@@ -198,55 +202,56 @@ class Usuario {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'nombre': nombre,
-        'apodo': apodo,
-        'identificador': identificador,
-        'rol': rol.name,
-        'turno': turno.name,
-        'genero': genero.name,
-        'correo': correo,
-        'correo_institucional': correoInstitucional,
-        'foto_path': fotoPath,
-        'trabaja': trabaja,
-        'horario_laboral': horarioLaboral,
-        'mostrar_situacion_laboral': mostrarSituacionLaboral,
-        'carrera': carrera?.name,
-        'semestre': semestre,
-        'tutor_id': tutorId,
-        'cubiculo': cubiculo,
-        'estado_profesor': estadoProfesor.name,
-        'anticipacion_horas': anticipacionHoras,
-        'es_tutor': esTutor,
-      };
+    'id': id,
+    'nombre': nombre,
+    'apodo': apodo,
+    'identificador': identificador,
+    'rol': rol.name,
+    'turno': turno.name,
+    'genero': genero.name,
+    'correo': correo,
+    'correo_institucional': correoInstitucional,
+    'foto_path': fotoPath,
+    'trabaja': trabaja,
+    'horario_laboral': horarioLaboral,
+    'mostrar_situacion_laboral': mostrarSituacionLaboral,
+    'carrera': carrera?.name,
+    'plan_id': planId,
+    'semestre': semestre,
+    'tutor_id': tutorId,
+    'cubiculo': cubiculo,
+    'estado_profesor': estadoProfesor.name,
+    'anticipacion_horas': anticipacionHoras,
+    'es_tutor': esTutor,
+  };
 
   factory Usuario.fromJson(Map<String, dynamic> j) => Usuario(
-        id: j['id'] as String,
-        nombre: j['nombre'] as String,
-        apodo: j['apodo'] as String?,
-        identificador: (j['identificador'] as String?) ?? '',
-        rol: _enumPorNombre(Rol.values, j['rol'], Rol.alumno),
-        turno: _enumPorNombre(Turno.values, j['turno'], Turno.matutino),
-        genero: _enumPorNombre(Genero.values, j['genero'], Genero.noEspecificado),
-        correo: j['correo'] as String?,
-        correoInstitucional: j['correo_institucional'] as String?,
-        fotoPath: j['foto_path'] as String?,
-        trabaja: (j['trabaja'] as bool?) ?? false,
-        horarioLaboral: j['horario_laboral'] as String?,
-        mostrarSituacionLaboral:
-            (j['mostrar_situacion_laboral'] as bool?) ?? false,
-        carrera: j['carrera'] == null
-            ? null
-            : _enumPorNombre(Carrera.values, j['carrera'], Carrera.isc),
-        semestre: (j['semestre'] as num?)?.toInt(),
-        tutorId: j['tutor_id'] as String?,
-        cubiculo: j['cubiculo'] as String?,
-        estadoProfesor: _enumPorNombre(
-          EstadoProfesor.values,
-          j['estado_profesor'],
-          EstadoProfesor.disponible,
-        ),
-        anticipacionHoras: (j['anticipacion_horas'] as num?)?.toInt() ?? 24,
-        esTutor: (j['es_tutor'] as bool?) ?? false,
-      );
+    id: j['id'] as String,
+    nombre: j['nombre'] as String,
+    apodo: j['apodo'] as String?,
+    identificador: (j['identificador'] as String?) ?? '',
+    rol: _enumPorNombre(Rol.values, j['rol'], Rol.alumno),
+    turno: _enumPorNombre(Turno.values, j['turno'], Turno.matutino),
+    genero: _enumPorNombre(Genero.values, j['genero'], Genero.noEspecificado),
+    correo: j['correo'] as String?,
+    correoInstitucional: j['correo_institucional'] as String?,
+    fotoPath: j['foto_path'] as String?,
+    trabaja: (j['trabaja'] as bool?) ?? false,
+    horarioLaboral: j['horario_laboral'] as String?,
+    mostrarSituacionLaboral: (j['mostrar_situacion_laboral'] as bool?) ?? false,
+    carrera: j['carrera'] == null
+        ? null
+        : _enumPorNombre(Carrera.values, j['carrera'], Carrera.isc),
+    planId: j['plan_id'] as String?,
+    semestre: (j['semestre'] as num?)?.toInt(),
+    tutorId: j['tutor_id'] as String?,
+    cubiculo: j['cubiculo'] as String?,
+    estadoProfesor: _enumPorNombre(
+      EstadoProfesor.values,
+      j['estado_profesor'],
+      EstadoProfesor.disponible,
+    ),
+    anticipacionHoras: (j['anticipacion_horas'] as num?)?.toInt() ?? 24,
+    esTutor: (j['es_tutor'] as bool?) ?? false,
+  );
 }

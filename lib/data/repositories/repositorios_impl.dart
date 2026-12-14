@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import '../../core/errors/app_exception.dart';
-import '../../domain/models/academico.dart';
+
 import '../../domain/models/cita.dart';
 import '../../domain/models/social.dart';
 import '../../domain/models/trabajo_terminal.dart';
 import '../../domain/models/usuario.dart';
+import '../../domain/models/academico.dart';
+import '../../domain/models/curricular.dart';
 import '../../domain/repositories/repositorios.dart';
 import '../../domain/rules/reglas_cita.dart';
 import '../local/local_store.dart';
@@ -28,10 +30,20 @@ class Tablas {
   static const edificios = 'edificios';
   static const alertas = 'alertas';
   static const listasGrupo = 'listas_grupo';
+  static const carreras = 'carreras';
+  static const planesEstudio = 'planes_estudio';
+  static const planMaterias = 'plan_materias';
+  static const trayectoriasOptativas = 'trayectorias_optativas';
+  static const trayectoriaMaterias = 'trayectoria_materias';
 
   static const todas = [
     perfiles,
+    carreras,
+    planesEstudio,
     materias,
+    planMaterias,
+    trayectoriasOptativas,
+    trayectoriaMaterias,
     grupos,
     clases,
     inscripciones,
@@ -57,36 +69,119 @@ class Coleccion<T> {
   const Coleccion(this.nombre, this.fromJson, this.toJson, this.idDe);
 
   static final perfiles = Coleccion<Usuario>(
-      Tablas.perfiles, Usuario.fromJson, (u) => u.toJson(), (u) => u.id);
+    Tablas.perfiles,
+    Usuario.fromJson,
+    (u) => u.toJson(),
+    (u) => u.id,
+  );
   static final materias = Coleccion<Materia>(
-      Tablas.materias, Materia.fromJson, (m) => m.toJson(), (m) => m.id);
+    Tablas.materias,
+    Materia.fromJson,
+    (m) => m.toJson(),
+    (m) => m.id,
+  );
   static final grupos = Coleccion<Grupo>(
-      Tablas.grupos, Grupo.fromJson, (g) => g.toJson(), (g) => g.id);
+    Tablas.grupos,
+    Grupo.fromJson,
+    (g) => g.toJson(),
+    (g) => g.id,
+  );
   static final clases = Coleccion<ClaseHorario>(
-      Tablas.clases, ClaseHorario.fromJson, (c) => c.toJson(), (c) => c.id);
-  static final inscripciones = Coleccion<Inscripcion>(Tablas.inscripciones,
-      Inscripcion.fromJson, (i) => i.toJson(), (i) => i.id);
+    Tablas.clases,
+    ClaseHorario.fromJson,
+    (c) => c.toJson(),
+    (c) => c.id,
+  );
+  static final inscripciones = Coleccion<Inscripcion>(
+    Tablas.inscripciones,
+    Inscripcion.fromJson,
+    (i) => i.toJson(),
+    (i) => i.id,
+  );
   static final franjas = Coleccion<Franja>(
-      Tablas.franjas, Franja.fromJson, (f) => f.toJson(), (f) => f.id);
-  static final citas =
-      Coleccion<Cita>(Tablas.citas, Cita.fromJson, (c) => c.toJson(), (c) => c.id);
-  static final notificaciones = Coleccion<Notificacion>(Tablas.notificaciones,
-      Notificacion.fromJson, (n) => n.toJson(), (n) => n.id);
+    Tablas.franjas,
+    Franja.fromJson,
+    (f) => f.toJson(),
+    (f) => f.id,
+  );
+  static final citas = Coleccion<Cita>(
+    Tablas.citas,
+    Cita.fromJson,
+    (c) => c.toJson(),
+    (c) => c.id,
+  );
+  static final notificaciones = Coleccion<Notificacion>(
+    Tablas.notificaciones,
+    Notificacion.fromJson,
+    (n) => n.toJson(),
+    (n) => n.id,
+  );
   static final amistades = Coleccion<Amistad>(
-      Tablas.amistades, Amistad.fromJson, (a) => a.toJson(), (a) => a.id);
+    Tablas.amistades,
+    Amistad.fromJson,
+    (a) => a.toJson(),
+    (a) => a.id,
+  );
   static final equipos = Coleccion<Equipo>(
-      Tablas.equipos, Equipo.fromJson, (e) => e.toJson(), (e) => e.id);
+    Tablas.equipos,
+    Equipo.fromJson,
+    (e) => e.toJson(),
+    (e) => e.id,
+  );
   static final trabajosTerminales = Coleccion<TrabajoTerminal>(
-      Tablas.trabajosTerminales,
-      TrabajoTerminal.fromJson,
-      (t) => t.toJson(),
-      (t) => t.id);
+    Tablas.trabajosTerminales,
+    TrabajoTerminal.fromJson,
+    (t) => t.toJson(),
+    (t) => t.id,
+  );
   static final edificios = Coleccion<Edificio>(
-      Tablas.edificios, Edificio.fromJson, (e) => e.toJson(), (e) => e.id);
-  static final alertas = Coleccion<AlertaPersonalizada>(Tablas.alertas,
-      AlertaPersonalizada.fromJson, (a) => a.toJson(), (a) => a.id);
-  static final listasGrupo = Coleccion<AlumnoLista>(Tablas.listasGrupo,
-      AlumnoLista.fromJson, (a) => a.toJson(), (a) => a.id);
+    Tablas.edificios,
+    Edificio.fromJson,
+    (e) => e.toJson(),
+    (e) => e.id,
+  );
+  static final alertas = Coleccion<AlertaPersonalizada>(
+    Tablas.alertas,
+    AlertaPersonalizada.fromJson,
+    (a) => a.toJson(),
+    (a) => a.id,
+  );
+  static final listasGrupo = Coleccion<AlumnoLista>(
+    Tablas.listasGrupo,
+    AlumnoLista.fromJson,
+    (a) => a.toJson(),
+    (a) => a.id,
+  );
+  static final carreras = Coleccion<CarreraAcademica>(
+    Tablas.carreras,
+    CarreraAcademica.fromJson,
+    (c) => c.toJson(),
+    (c) => c.id,
+  );
+  static final planesEstudio = Coleccion<PlanEstudio>(
+    Tablas.planesEstudio,
+    PlanEstudio.fromJson,
+    (p) => p.toJson(),
+    (p) => p.id,
+  );
+  static final planMaterias = Coleccion<PlanMateria>(
+    Tablas.planMaterias,
+    PlanMateria.fromJson,
+    (p) => p.toJson(),
+    (p) => p.id,
+  );
+  static final trayectoriasOptativas = Coleccion<TrayectoriaOptativa>(
+    Tablas.trayectoriasOptativas,
+    TrayectoriaOptativa.fromJson,
+    (t) => t.toJson(),
+    (t) => t.id,
+  );
+  static final trayectoriaMaterias = Coleccion<TrayectoriaMateria>(
+    Tablas.trayectoriaMaterias,
+    TrayectoriaMateria.fromJson,
+    (t) => t.toJson(),
+    (t) => t.id,
+  );
 }
 
 /// Repositorio offline-first (RF-22).
@@ -158,7 +253,7 @@ class RepositorioOfflineFirst<T> implements Repositorio<T> {
 class CitaRepositoryImpl extends RepositorioOfflineFirst<Cita>
     implements CitaRepository {
   CitaRepositoryImpl(LocalStore local, RemoteDataSource? remote)
-      : super(local, remote, Coleccion.citas);
+    : super(local, remote, Coleccion.citas);
 
   static const _sinConexion =
       'Necesitas conexión a internet para reservar o responder citas.';
@@ -196,7 +291,9 @@ class CitaRepositoryImpl extends RepositorioOfflineFirst<Cita>
     final r = remote;
     if (r != null) {
       try {
-        final filas = await r.rpc('ocupados_de_profesor', {'p_profesor': profesorId});
+        final filas = await r.rpc('ocupados_de_profesor', {
+          'p_profesor': profesorId,
+        });
         await local.guardarMeta('ocupados_$profesorId', jsonEncode(filas));
         return _ocupadosDesdeFilas(filas);
       } on AppException {
@@ -204,14 +301,17 @@ class CitaRepositoryImpl extends RepositorioOfflineFirst<Cita>
       } catch (_) {
         final cache = await local.meta('ocupados_$profesorId');
         if (cache == null) throw const AppException(_sinConexion);
-        return _ocupadosDesdeFilas((jsonDecode(cache) as List).cast<Map<String, dynamic>>());
+        return _ocupadosDesdeFilas(
+          (jsonDecode(cache) as List).cast<Map<String, dynamic>>(),
+        );
       }
     }
     final citas = (await todos()).where((c) => c.profesorId == profesorId);
     return ReglasCita.ocupadosDe(citas);
   }
 
-  static List<Ocupado> _ocupadosDesdeFilas(List<Map<String, dynamic>> filas) => [
+  static List<Ocupado> _ocupadosDesdeFilas(List<Map<String, dynamic>> filas) =>
+      [
         for (final f in filas)
           (
             citaId: f['cita_id'] as String,
@@ -230,7 +330,11 @@ class CitaRepositoryImpl extends RepositorioOfflineFirst<Cita>
     if (r != null) {
       bool ok;
       try {
-        ok = await r.actualizarSiVersion(col.nombre, cita.toJson(), anterior.version);
+        ok = await r.actualizarSiVersion(
+          col.nombre,
+          cita.toJson(),
+          anterior.version,
+        );
       } on AppException {
         rethrow;
       } catch (_) {

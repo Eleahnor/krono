@@ -7,6 +7,7 @@ import '../../core/errors/app_exception.dart';
 import '../local/local_store.dart';
 import '../remote/remote_data_source.dart';
 import '../repositories/repositorios_impl.dart';
+import '../../domain/models/curricular.dart';
 
 /// Sincroniza la caché local con el backend (RF-22, RNF-15).
 ///
@@ -42,7 +43,9 @@ class SyncService {
     _subConexion ??= _conectividad.listen((r) {
       if (!r.contains(ConnectivityResult.none)) unawaited(sincronizar());
     });
-    _subRealtime ??= _remote.cambios(tablasRealtime).listen(
+    _subRealtime ??= _remote
+        .cambios(tablasRealtime)
+        .listen(
           (tabla) => unawaited(_descargar([tabla])),
           onError: (Object e) => debugPrint('Realtime: $e'),
         );
@@ -87,10 +90,22 @@ class SyncService {
       for (final tabla in tablas) {
         try {
           final filas = await _remote.obtener(tabla);
-          await _local.reemplazarDesdeServidor(
-            tabla,
-            {for (final f in filas) f['id'] as String: f},
-          );
+
+          final registros = <String, Map<String, dynamic>>{};
+
+          for (final fila in filas) {
+            final String id;
+
+            if (tabla == Tablas.trayectoriaMaterias) {
+              id = TrayectoriaMateria.fromJson(fila).id;
+            } else {
+              id = fila['id'] as String;
+            }
+
+            registros[id] = fila;
+          }
+
+          await _local.reemplazarDesdeServidor(tabla, registros);
         } on AppException catch (e) {
           debugPrint('No se descargó $tabla: $e');
         }

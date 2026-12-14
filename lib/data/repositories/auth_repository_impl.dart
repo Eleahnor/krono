@@ -22,8 +22,10 @@ class ConfirmacionPendiente extends AppException {
 class CorreoSinConfirmar extends AppException {
   final String correo;
   const CorreoSinConfirmar(this.correo)
-      : super('Confirma tu correo para entrar. Abre el enlace que te enviamos '
-            '(revisa también la carpeta de spam).');
+    : super(
+        'Confirma tu correo para entrar. Abre el enlace que te enviamos '
+        '(revisa también la carpeta de spam).',
+      );
 }
 
 /// Reglas de alta comunes a ambos modos (el servidor las vuelve a aplicar).
@@ -31,7 +33,10 @@ void _validarAlta(DatosRegistro d) {
   if (d.rol != Rol.alumno && d.rol != Rol.profesor) {
     throw const AppException('Solo puedes registrarte como alumno o profesor.');
   }
-  final error = Validadores.correoRegistro(d.correo, esProfesor: d.rol == Rol.profesor);
+  final error = Validadores.correoRegistro(
+    d.correo,
+    esProfesor: d.rol == Rol.profesor,
+  );
   if (error != null) throw AppException(error);
 }
 
@@ -50,7 +55,7 @@ class LocalAuthRepository implements AuthRepository {
   final Random _random;
 
   LocalAuthRepository(this._local, this._secure, [Random? random])
-      : _random = random ?? Random.secure();
+    : _random = random ?? Random.secure();
 
   Future<List<Usuario>> _usuarios() async =>
       (await _local.todos(Tablas.perfiles)).map(Usuario.fromJson).toList();
@@ -84,7 +89,9 @@ class LocalAuthRepository implements AuthRepository {
   @override
   Future<Usuario> iniciarSesion(String identificador, String password) async {
     final usuario = _buscar(await _usuarios(), identificador);
-    final guardada = usuario == null ? null : await _secure.leer('cred_${usuario.id}');
+    final guardada = usuario == null
+        ? null
+        : await _secure.leer('cred_${usuario.id}');
     final esperada = guardada ?? passwordDemo;
     if (usuario == null || password != esperada) {
       throw const AppException('Usuario o contraseña incorrectos.');
@@ -100,7 +107,9 @@ class LocalAuthRepository implements AuthRepository {
     _validarAlta(d);
     final usuarios = await _usuarios();
     if (_buscar(usuarios, d.identificador) != null) {
-      throw const AppException('Ya existe una cuenta con esa boleta o número de empleado.');
+      throw const AppException(
+        'Ya existe una cuenta con esa boleta o número de empleado.',
+      );
     }
     if (_buscar(usuarios, d.correo) != null) {
       throw const AppException('Ese correo ya está registrado.');
@@ -116,6 +125,7 @@ class LocalAuthRepository implements AuthRepository {
       correo: esInstitucional ? null : d.correo.trim(),
       correoInstitucional: esInstitucional ? d.correo.trim() : null,
       carrera: d.carrera,
+      planId: d.planId,
       semestre: d.semestre,
     );
     await _local.guardar(Tablas.perfiles, usuario.id, usuario.toJson());
@@ -139,8 +149,9 @@ class LocalAuthRepository implements AuthRepository {
   bool get soportaOAuth => false;
 
   @override
-  Future<void> iniciarConGoogle() async =>
-      throw const AppException('Google requiere configurar el backend (Supabase).');
+  Future<void> iniciarConGoogle() async => throw const AppException(
+    'Google requiere configurar el backend (Supabase).',
+  );
 
   Future<void> _emitirToken(String usuarioId) {
     final bytes = List<int>.generate(24, (_) => _random.nextInt(256));
@@ -163,7 +174,11 @@ class SupabaseAuthRepository implements AuthRepository {
 
   Future<Usuario?> _perfil(String id) async {
     try {
-      final fila = await _client.from(Tablas.perfiles).select().eq('id', id).maybeSingle();
+      final fila = await _client
+          .from(Tablas.perfiles)
+          .select()
+          .eq('id', id)
+          .maybeSingle();
       if (fila != null) {
         await _local.guardar(Tablas.perfiles, id, fila);
         return Usuario.fromJson(fila);
@@ -187,7 +202,8 @@ class SupabaseAuthRepository implements AuthRepository {
       var correo = identificador.trim();
       if (!correo.contains('@')) {
         // Función SECURITY DEFINER que traduce boleta/núm. de empleado a correo.
-        correo = await _client.rpc<String?>(
+        correo =
+            await _client.rpc<String?>(
               'correo_por_identificador',
               params: {'p_identificador': correo.toUpperCase()},
             ) ??
@@ -200,14 +216,22 @@ class SupabaseAuthRepository implements AuthRepository {
           );
         }
       }
-      final res = await _client.auth.signInWithPassword(email: correo, password: password);
+      final res = await _client.auth.signInWithPassword(
+        email: correo,
+        password: password,
+      );
       final perfil = await _perfil(res.user!.id);
-      if (perfil == null) throw const AppException('Tu perfil aún no está disponible.');
+      if (perfil == null)
+        throw const AppException('Tu perfil aún no está disponible.');
       return perfil;
     } on AuthException catch (e) {
       throw switch (e.code) {
-        'email_not_confirmed' => CorreoSinConfirmar(identificador.contains('@') ? identificador.trim() : ''),
-        'invalid_credentials' => const AppException('Usuario o contraseña incorrectos.'),
+        'email_not_confirmed' => CorreoSinConfirmar(
+          identificador.contains('@') ? identificador.trim() : '',
+        ),
+        'invalid_credentials' => const AppException(
+          'Usuario o contraseña incorrectos.',
+        ),
         _ => AppException(e.message),
       };
     }
@@ -230,6 +254,7 @@ class SupabaseAuthRepository implements AuthRepository {
           'turno': d.turno.name,
           'genero': d.genero.name,
           'carrera': d.carrera?.name,
+          'plan_id': d.planId,
           'semestre': d.semestre,
         },
       );
@@ -241,12 +266,14 @@ class SupabaseAuthRepository implements AuthRepository {
         );
       }
       final perfil = await _perfil(res.user!.id);
-      if (perfil == null) throw const AppException('No se pudo crear tu perfil.');
+      if (perfil == null)
+        throw const AppException('No se pudo crear tu perfil.');
       return perfil;
     } on AuthException catch (e) {
       // GoTrue oculta el mensaje de los triggers ("Database error saving new
       // user"): boleta repetida o profesor sin correo @ipn.mx.
-      if ((e.statusCode ?? '').startsWith('5') || e.message.contains('Database error')) {
+      if ((e.statusCode ?? '').startsWith('5') ||
+          e.message.contains('Database error')) {
         throw const AppException(
           'No se pudo crear la cuenta. Revisa que tu boleta o número de empleado no '
           'esté registrado y, si eres profesor, que uses tu correo @ipn.mx.',
@@ -259,7 +286,11 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> reenviarConfirmacion(String correo) async {
     try {
-      await _client.auth.resend(type: OtpType.signup, email: correo.trim(), emailRedirectTo: Env.redirectUrl);
+      await _client.auth.resend(
+        type: OtpType.signup,
+        email: correo.trim(),
+        emailRedirectTo: Env.redirectUrl,
+      );
     } on AuthException catch (e) {
       throw AppException(e.message);
     }
@@ -268,7 +299,10 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> recuperarPassword(String correo) async {
     try {
-      await _client.auth.resetPasswordForEmail(correo.trim(), redirectTo: Env.redirectUrl);
+      await _client.auth.resetPasswordForEmail(
+        correo.trim(),
+        redirectTo: Env.redirectUrl,
+      );
     } on AuthException catch (e) {
       throw AppException(e.message);
     }
@@ -282,6 +316,9 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> iniciarConGoogle() async {
-    await _client.auth.signInWithOAuth(OAuthProvider.google, redirectTo: Env.redirectUrl);
+    await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: Env.redirectUrl,
+    );
   }
 }

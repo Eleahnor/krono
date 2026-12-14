@@ -7,6 +7,7 @@ import '../domain/models/catalogo.dart';
 import '../domain/models/social.dart';
 import '../domain/models/trabajo_terminal.dart';
 import '../domain/models/usuario.dart';
+import '../domain/models/curricular.dart';
 import '../domain/repositories/repositorios.dart';
 import '../services/recordatorio_service.dart';
 import 'local/local_store.dart';
@@ -23,14 +24,18 @@ import 'sync/sync_service.dart';
 // =============================================================================
 
 final localStoreProvider = Provider<LocalStore>(
-  (ref) => throw UnimplementedError('localStoreProvider se configura en main()'),
+  (ref) =>
+      throw UnimplementedError('localStoreProvider se configura en main()'),
 );
 
 final sharedPrefsProvider = Provider<SharedPreferences>(
-  (ref) => throw UnimplementedError('sharedPrefsProvider se configura en main()'),
+  (ref) =>
+      throw UnimplementedError('sharedPrefsProvider se configura en main()'),
 );
 
-final secureStoreProvider = Provider<SecureStore>((ref) => const FlutterSecureStore());
+final secureStoreProvider = Provider<SecureStore>(
+  (ref) => const FlutterSecureStore(),
+);
 
 /// Cliente de Supabase; `null` en modo demostración.
 final supabaseClientProvider = Provider<SupabaseClient?>((ref) => null);
@@ -43,11 +48,15 @@ final remoteProvider = Provider<RemoteDataSource?>((ref) {
 /// Reloj inyectable para pruebas deterministas.
 final relojProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-final recordatoriosProvider = Provider<Recordatorios>((ref) => const RecordatoriosNoop());
+final recordatoriosProvider = Provider<Recordatorios>(
+  (ref) => const RecordatoriosNoop(),
+);
 
 /// Se incrementa cada vez que cambia la caché (sincronización o escritura);
 /// los ViewModels lo observan para recargar.
-final versionDatosProvider = NotifierProvider<VersionDatos, int>(VersionDatos.new);
+final versionDatosProvider = NotifierProvider<VersionDatos, int>(
+  VersionDatos.new,
+);
 
 class VersionDatos extends Notifier<int> {
   @override
@@ -66,12 +75,12 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 Provider<Repositorio<T>> _repo<T>(Coleccion<T> col) => Provider<Repositorio<T>>(
-      (ref) => RepositorioOfflineFirst<T>(
-        ref.watch(localStoreProvider),
-        ref.watch(remoteProvider),
-        col,
-      ),
-    );
+  (ref) => RepositorioOfflineFirst<T>(
+    ref.watch(localStoreProvider),
+    ref.watch(remoteProvider),
+    col,
+  ),
+);
 
 final usuarioRepoProvider = _repo<Usuario>(Coleccion.perfiles);
 final materiaRepoProvider = _repo<Materia>(Coleccion.materias);
@@ -88,9 +97,92 @@ final alertaRepoProvider = _repo<AlertaPersonalizada>(Coleccion.alertas);
 final listaGrupoRepoProvider = _repo<AlumnoLista>(Coleccion.listasGrupo);
 
 final citaRepositoryProvider = Provider<CitaRepository>(
-  (ref) => CitaRepositoryImpl(ref.watch(localStoreProvider), ref.watch(remoteProvider)),
+  (ref) => CitaRepositoryImpl(
+    ref.watch(localStoreProvider),
+    ref.watch(remoteProvider),
+  ),
 );
 
+/// Catálogo público de carreras para el registro.
+final carrerasRegistroProvider = FutureProvider<List<CarreraAcademica>>((
+  ref,
+) async {
+  final client = ref.watch(supabaseClientProvider);
+
+  if (client == null) {
+    return ref.watch(carrerasProvider.future);
+  }
+
+  final filas = await client.from('carreras').select().order('nombre');
+
+  return filas.map(CarreraAcademica.fromJson).toList();
+});
+
+/// Planes activos disponibles antes de iniciar sesión.
+final planesRegistroProvider = FutureProvider<List<PlanEstudio>>((ref) async {
+  final client = ref.watch(supabaseClientProvider);
+
+  if (client == null) {
+    final planes = await ref.watch(planesEstudioProvider.future);
+    return planes.where((p) => p.activo).toList();
+  }
+
+  final filas = await client
+      .from('planes_estudio')
+      .select()
+      .eq('activo', true)
+      .order('anio');
+
+  return filas.map(PlanEstudio.fromJson).toList();
+});
+
+final carrerasProvider = FutureProvider<List<CarreraAcademica>>((ref) async {
+  ref.watch(versionDatosProvider);
+
+  final filas = await ref.watch(localStoreProvider).todos(Tablas.carreras);
+
+  return filas.map(CarreraAcademica.fromJson).toList();
+});
+
+final planesEstudioProvider = FutureProvider<List<PlanEstudio>>((ref) async {
+  ref.watch(versionDatosProvider);
+
+  final filas = await ref.watch(localStoreProvider).todos(Tablas.planesEstudio);
+
+  return filas.map(PlanEstudio.fromJson).toList();
+});
+
+final planMateriasProvider = FutureProvider<List<PlanMateria>>((ref) async {
+  ref.watch(versionDatosProvider);
+
+  final filas = await ref.watch(localStoreProvider).todos(Tablas.planMaterias);
+
+  return filas.map(PlanMateria.fromJson).toList();
+});
+
+final trayectoriasOptativasProvider = FutureProvider<List<TrayectoriaOptativa>>(
+  (ref) async {
+    ref.watch(versionDatosProvider);
+
+    final filas = await ref
+        .watch(localStoreProvider)
+        .todos(Tablas.trayectoriasOptativas);
+
+    return filas.map(TrayectoriaOptativa.fromJson).toList();
+  },
+);
+
+final trayectoriaMateriasProvider = FutureProvider<List<TrayectoriaMateria>>((
+  ref,
+) async {
+  ref.watch(versionDatosProvider);
+
+  final filas = await ref
+      .watch(localStoreProvider)
+      .todos(Tablas.trayectoriaMaterias);
+
+  return filas.map(TrayectoriaMateria.fromJson).toList();
+});
 final syncServiceProvider = Provider<SyncService?>((ref) {
   final remote = ref.watch(remoteProvider);
   if (remote == null) return null;
@@ -122,7 +214,8 @@ final catalogoProvider = FutureProvider<Catalogo>((ref) async {
   ]);
   return Catalogo(
     usuarios: r[0].cast<Usuario>(),
-    materias: r[1].cast<Materia>()..sort((a, b) => a.nombre.compareTo(b.nombre)),
+    materias: r[1].cast<Materia>()
+      ..sort((a, b) => a.nombre.compareTo(b.nombre)),
     grupos: r[2].cast<Grupo>(),
     clases: r[3].cast<ClaseHorario>(),
     inscripciones: r[4].cast<Inscripcion>(),

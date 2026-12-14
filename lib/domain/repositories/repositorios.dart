@@ -39,6 +39,7 @@ class DatosRegistro {
   final String password;
   final Turno turno;
   final Carrera? carrera;
+  final String? planId;
   final int? semestre;
   final Genero genero;
 
@@ -50,6 +51,7 @@ class DatosRegistro {
     required this.password,
     this.turno = Turno.matutino,
     this.carrera,
+    this.planId,
     this.semestre,
     this.genero = Genero.noEspecificado,
   });
